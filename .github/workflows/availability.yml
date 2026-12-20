@@ -1,0 +1,31 @@
+name: SnakeLine judging availability
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '4,14,24,34,44,54 * * * *'
+permissions: {}
+concurrency:
+  group: snakeline-availability
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.repository == 'l0K1ngg/SnakeLine'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify the deployment until judging ends
+        shell: bash
+        run: |
+          set -eu
+          if [[ "$(date -u +%Y%m%d%H%M)" -ge 202702170100 ]]; then exit 0; fi
+          root=https://snakeline.onrender.com
+          for attempt in 1 2 3; do
+            if curl --silent --show-error --fail --max-time 40 "$root/health" | jq -e '.ok == true and (.release | test("^[0-9a-f]{8}$"))'; then
+              curl --silent --show-error --fail --max-time 12 "$root/" -o "$RUNNER_TEMP/desk.html"
+              grep -Fq 'Get pairing code' "$RUNNER_TEMP/desk.html"
+              grep -Fq 'Start guided drill' "$RUNNER_TEMP/desk.html"
+              exit 0
+            fi
+            sleep 6
+          done
+          exit 1
