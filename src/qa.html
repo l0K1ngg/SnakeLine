@@ -91,7 +91,7 @@ $('run').onclick=async()=>{
  if(pin){await sleep(1100);if(session===s)call.sendDigits(pin)}
  async function speak(i,early=false){
  const audio=await ctx.decodeAudioData(Uint8Array.from(atob(samples[i]),x=>x.charCodeAt(0)).buffer)
- if(!early)await wait(()=>voice&&elapsed()-voice>650,9700)
+ if(!early)await wait(()=>voice&&elapsed()-voice>750,11500)
  if(session!==s)throw Error('Ended')
  const before=n,src=ctx.createBufferSource()
  src.buffer=audio;src.connect(s.dest)
@@ -101,7 +101,7 @@ $('run').onclick=async()=>{
  since=elapsed()
  if(id===2){await wait(()=>voice>since&&since!==0||!since,8500);await sleep(1000);return}
  if(!await wait(()=>n>before,8500))log('no new state')
- await sleep(1050)
+ await sleep(1650)
  }
  const act=async(action,eta)=>{
  let before=n
@@ -110,11 +110,11 @@ $('run').onclick=async()=>{
  await wait(()=>n>before,3000)
  await sleep(1250)
  }
- if(id===19){await wait(()=>first,4000);await speak(25,true);await sleep(12500);return s.end('Complete')}
- if(id===2){for(const i of [0,1,2,6,4])await speak(i);await sleep(8500);return s.end('Unpaired')}
+ if(id===19){await wait(()=>first,4000);await sleep(2500);await speak(25,true);await sleep(12500);return s.end('Complete')}
+ if(id===2){for(const i of [28,1,2,6,4,27])await speak(i);await sleep(8500);return s.end('Unpaired')}
  await wait(()=>first,6500)
- await speak(({3:7,4:8,11:29,12:29,13:29,14:29,15:29,16:29,17:29,18:30,20:29})[id]??0)
- if(last.stage==='screen')await speak(28)
+ await speak(({3:7,4:8,11:29,12:29,13:29,14:29,15:29,16:29,17:29,18:30,20:29})[id]??28)
+ if(!last.stage||last.stage==='screen')await speak(28)
  if(last.stage!=='distance')return s.end('Screen incomplete')
  await speak(id===4?9:1)
  if(id===4)return s.end('Check distance')
@@ -123,6 +123,7 @@ $('run').onclick=async()=>{
  await speak(id===7?12:2)
  }
  if(last.stage==='location')await speak(id===9?14:id===18?24:id===3?6:3)
+ if(last.stage==='location'&&id!==9)await speak(id===18?24:3)
  if(id===9||id===10){if(id===10)await speak(15);await speak(4);return s.end('Check location')}
  if(id===8)await speak(13,true)
  const confirm=async()=>{

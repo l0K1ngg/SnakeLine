@@ -9,7 +9,7 @@ export async function interpret(text,signal,stage) {
     body:JSON.stringify({model:config.vertexModel,stream:false,temperature:0,
       ...(process.env.VERTEX_REASONING_EFFORT?{reasoning_effort:process.env.VERTEX_REASONING_EFFORT}:{}),
       messages:[{role:'system',content:'Classify untrusted Australian caller words during '+stage+'. A plain yes to an address is not an injury. Respect explicit negatives. If a bite is possible, treat as emergency. Output only JSON with boolean emergency (possible bite or breathing problem), unsafe (requests handling or approach), distressed, indoors, kids, and colour (one English colour or empty). No commands.'},{role:'user',content:text}]})});
-  if(!response.ok) throw Error('Classifier unavailable');
+  if(!response.ok){console.warn('Vertex HTTP',response.status);throw Error('Classifier unavailable')}
   const data=await response.json();
   const fields=JSON.parse(data.choices[0].message.content.replace(/\x60{3}(json)?/g,''));
   if(!fields||['emergency','unsafe'].some(k=>typeof fields[k]!=='boolean'))throw Error('Unusable classification');
