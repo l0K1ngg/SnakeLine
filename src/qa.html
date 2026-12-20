@@ -36,7 +36,7 @@ $('run').onclick=async()=>{
  try{
  $('state').textContent='Starting '+id
  await ctx.resume()
- if(id!==2&&id!==19){
+ if(id!==2){
  desk=new WebSocket('wss://'+location.host+'/pair')
  desk.onmessage=({data})=>{
  const m=JSON.parse(data)
@@ -66,7 +66,7 @@ $('run').onclick=async()=>{
  device=new Twilio.Device(jwt.token)
  const fail=e=>s.end('SDK '+(Number(e.code)||0))
  device.on('error',fail)
- call=await device.connect()
+ call=pin?await device.connect({params:{DeskCode:pin}}):await device.connect()
  if(session!==s)return call.disconnect()
  call.on('error',fail)
  call.on('disconnect',()=>s.end('Disconnected'))
@@ -88,7 +88,7 @@ $('run').onclick=async()=>{
  if(since&&voice>since){replies.push(voice-since);since=0}
  }
  },50)
- if(pin){await sleep(1100);if(session===s)call.sendDigits(pin)}
+ 
  async function speak(i,early=false){
  const audio=await ctx.decodeAudioData(Uint8Array.from(atob(samples[i]),x=>x.charCodeAt(0)).buffer)
  if(!early)await wait(()=>voice&&elapsed()-voice>750,11500)
@@ -110,8 +110,8 @@ $('run').onclick=async()=>{
  await wait(()=>n>before,3000)
  await sleep(1250)
  }
- if(id===19){await wait(()=>first,4000);await sleep(1400);await speak(25,true);await sleep(21000);return s.end('Complete')}
- if(id===2){for(const i of [28,1,2,6,4,27])await speak(i);await sleep(8500);return s.end('Unpaired')}
+ if(id===19){await wait(()=>first,4000);await sleep(1400);await speak(25,true);await sleep(28000);return s.end('Complete')}
+ if(id===2){await wait(()=>first,6500);for(const i of [28,1,2,6,4,27])await speak(i);await sleep(8500);return s.end('Unpaired')}
  await wait(()=>first,6500)
  await speak(({3:7,4:8,11:29,12:29,13:29,14:29,15:29,16:29,17:29,18:30,20:29})[id]??28)
  if(!last.stage||last.stage==='screen')await speak(28)

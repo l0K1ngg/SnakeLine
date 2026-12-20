@@ -24,6 +24,13 @@ test('loopback phone, keypad, desk, drop, restore and cancellation',{timeout:500
   ws.read=()=>buffer.length?buffer.shift():new Promise(resolve=>readers.push(resolve));
   ws.write=data=>ws.send(JSON.stringify(data));return ws;
  };
+ const webDesk=open('/pair',{Origin:'https://local.example'});
+ const webPin=(await webDesk.read()).pin;
+ const web=open('/ws',{'X-Twilio-Signature':signature});await once(web,'open');
+ web.write({type:'setup',sessionId:'VX'+'2'.repeat(32),callSid:'CA'+'3'.repeat(32),customParameters:{desk:webPin}});
+ assert.equal((await webDesk.read()).type,'paired');
+ web.write({type:'prompt',voicePrompt:'My daughter was bitten',last:false});
+ assert.equal((await webDesk.read()).stage,'emergency');
  const desk=open('/pair',{Origin:'https://local.example'});
  const {pin}=await desk.read();assert.match(pin,/^[0-9]{6}$/);
  const phone=async connectionType=>{

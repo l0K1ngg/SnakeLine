@@ -58,8 +58,10 @@ const server=createServer(async(req,res)=>{
   if(req.url==='/voice'&&req.method==='POST'){
     let raw='';
     try{for await(const part of req){raw+=part;if(raw.length>16384)return end(413,'');}}catch{return end(400,'');}
-    if(!signed(req,Object.fromEntries(new URLSearchParams(raw))))return end(403,'Forbidden');
-    return end(200,'<Response><Connect><ConversationRelay applicationReconnect="true" partialPrompts="true" hints="Carlton, Preston, Wattlebird Lane, snake, bitten, breathing" url="wss://'+host+'/ws" dtmfDetection="true" welcomeGreetingInterruptible="speech" reportInputDuringAgentSpeech="any" interruptible="speech" interruptSensitivity="high" preemptible="true" speechTimeout="650" language="en-AU" transcriptionProvider="Deepgram" speechModel="nova-3" ttsProvider="Amazon" voice="Olivia-Neural" welcomeGreeting="'+greeting+'"/></Connect></Response>','text/xml');
+    const body=Object.fromEntries(new URLSearchParams(raw));
+    if(!signed(req,body))return end(403,'Forbidden');
+    const param=/^[0-9]{6}$/.test(body.DeskCode||'')?'<Parameter name="desk" value="'+body.DeskCode+'"/>':'';
+    return end(200,'<Response><Connect><ConversationRelay applicationReconnect="true" partialPrompts="true" hints="Carlton, Preston, Wattlebird Lane, snake, bitten, breathing" url="wss://'+host+'/ws" dtmfDetection="true" welcomeGreetingInterruptible="speech" reportInputDuringAgentSpeech="any" interruptible="speech" interruptSensitivity="high" preemptible="true" speechTimeout="650" language="en-AU" transcriptionProvider="Deepgram" speechModel="nova-3" ttsProvider="Amazon" voice="Olivia-Neural" welcomeGreeting="'+greeting+'">'+param+'</ConversationRelay></Connect></Response>','text/xml');
   }
   end(404,'Not found');
 });
@@ -97,6 +99,9 @@ server.on('upgrade',(req,socket,head)=>{
         state=sessions.attach(m,ws,create);
         if(!state)return ws.close(1008);
         state.metrics.input(m);
+        const code=m.customParameters?.desk;
+        if(m.connectionType!=='reconnect'&&typeof code==='string'&&/^[0-9]{6}$/.test(code))
+          for(const digit of code)state.channel.digit(digit);
         state.log(m.connectionType==='reconnect'?'reconnect':'setup');
         return;
       }

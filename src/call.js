@@ -249,7 +249,7 @@ export class Call {
       return ask('location','Nothing booked. Which demo suburb should I use?');}
     if(source==='fallback'){
       this.needsRecheck=true;
-      return ask('confirm','The AI check timed out. No booking was made. Say confirm simulation to use the rules-only demo.');
+      return ask('confirm','The AI check is unavailable. No booking was made. Say confirm simulation to use the rules-only demo.');
     }
     const d=this.engine.createDispatch(this.id,'','12 Wattlebird Lane, '+this.place);
     if(!d.dispatch_id)return ask('location','No booking was made. Please repeat your suburb.');

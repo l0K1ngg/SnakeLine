@@ -83,7 +83,7 @@ start.onclick=async()=>{
   const device=s.device=new Twilio.Device(token)
   device.on('error',fail)
   say(drill?'Connecting synthetic input…':'Allow microphone access to connect…')
-  const call=await device.connect()
+  const call=digits?await device.connect({params:{DeskCode:digits}}):await device.connect()
   say('Waiting for Twilio…')
   if(active!==s)return call.disconnect()
   call.on('error',fail)
@@ -96,7 +96,7 @@ start.onclick=async()=>{
     monitor(s,call)
     s.timer=setTimeout(()=>finish(s,'Test complete'),25000)
    }
-   if(digits)setTimeout(()=>{if(active===s)call.sendDigits(digits)},1100)
+
   })
  }catch(e){fail(e)}
 }
