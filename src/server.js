@@ -1,0 +1,67 @@
+import {createServer} from 'node:http';
+import {createHmac,timingSafeEqual,randomUUID} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {WebSocketServer} from 'ws';
+import {config} from './config.js';
+import {SnakeEngine} from './engine.js';
+import {openDb} from './db.js';
+import {Call,greeting} from './call.js';
+import {interpret} from './llm.js';
+const host=config.publicHost;
+if(host&&!/^[a-z0-9.-]+$/i.test(host))throw Error('Invalid PUBLIC_HOST');
+const engine=new SnakeEngine(openDb(config.dbPath));
+const page=readFileSync(new URL('./desk.html',import.meta.url));
+const wss=new WebSocketServer({noServer:true,maxPayload:32768});
+function signed(req,body={}){
+  if(!host||!config.twilioAuthToken)return false;
+  const suffix=Object.keys(body).sort().map(k=>k+body[k]).join('');
+  const given=Buffer.from(req.headers['x-twilio-signature']||'');
+  return (req.url==='/ws'?['wss','https']:['https']).some(scheme=>{
+    const expected=Buffer.from(createHmac('sha1',config.twilioAuthToken).update(scheme+'://'+host+req.url+suffix).digest('base64'));
+    return expected.length===given.length&&timingSafeEqual(expected,given);
+  });
+}
+const server=createServer(async(req,res)=>{
+  const end=(status,data,type='text/plain')=>{
+    res.writeHead(status,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+    res.end(data);
+  };
+  if(req.url==='/health')return end(200,'{"ok":true}','application/json');
+  if(req.url==='/')return end(200,page,'text/html');
+  if(/^\/receipt\/SNK-[A-Z0-9]{6}$/.test(req.url)){
+    const d=engine.getReceipt(req.url.slice(9));
+    if(!d)return end(404,'Reference not found or expired.');
+    return end(200,'<!doctype html><meta name="viewport" content="width=device-width"><title>SnakeLine receipt</title><body style="background:#092e29;color:#efffe9;font:20px system-ui;margin:10%"><p>SNAKELINE / SIMULATION ONLY</p><h1>'+d.id+'</h1><h2>'+(d.state==='cancelled'?'Cancelled · Emergency override':d.catcher_name+' · '+d.eta_min+' min simulated ETA')+'</h2><p>No real responder has been sent. In an Australian emergency call 000.</p><a style="color:#c9fb76" href="/">Return to SnakeLine</a>','text/html');
+  }
+  if(req.url==='/voice'&&req.method==='POST'){
+    let raw='';
+    try{for await(const part of req){raw+=part;if(raw.length>16384)return end(413,'');}}catch{return end(400,'');}
+    if(!signed(req,Object.fromEntries(new URLSearchParams(raw))))return end(403,'Forbidden');
+    return end(200,'<Response><Connect><ConversationRelay url="wss://'+host+'/ws" interruptible="speech" interruptSensitivity="high" preemptible="true" speechTimeout="750" language="en-AU" transcriptionProvider="Deepgram" speechModel="nova-3" ttsProvider="Amazon" voice="Olivia-Neural" welcomeGreeting="'+greeting+'"/></Connect></Response>','text/xml');
+  }
+  end(404,'Not found');
+});
+server.on('upgrade',(req,socket,head)=>{
+  const local=!host&&req.url==='/practice'&&req.headers.origin==='http://127.0.0.1:'+config.port;
+  if(!local&&!(req.url==='/ws'&&signed(req)))return socket.destroy();
+  wss.handleUpgrade(req,socket,head,ws=>{
+    const trace=randomUUID(),began=performance.now();
+    const log=(event,extra={})=>{
+      if(!local)console.info(JSON.stringify({trace,event,elapsedMs:Math.round(performance.now()-began),...extra}));
+    };
+    const call=new Call(engine,trace,r=>{
+      log('response',{stage:r.stage,source:r.source,logicMs:r.ms});
+      if(ws.readyState===1)ws.send(JSON.stringify(local?r:{type:'text',token:r.text,last:true,interruptible:r.stage!=='emergency'}));
+    },!local&&config.llmProvider==='vertex'?interpret:null);
+    ws.on('message',raw=>{
+      let m;try{m=JSON.parse(raw);}catch{return;}
+      if(m?.type==='interrupt'||m?.type==='setup'||m?.type==='error')log(m.type);
+      if(m?.type==='setup'&&local)ws.send(JSON.stringify({stage:'screen',text:greeting}));
+      else if(m)call.receive(m).catch(()=>ws.close(1011));
+    });
+    ws.on('close',()=>{log('closed');call.close()});
+    ws.on('error',()=>ws.terminate());
+  });
+});
+export {server,engine};
+if(process.env.NODE_ENV!=='test')server.listen(config.port,host?'0.0.0.0':'127.0.0.1');

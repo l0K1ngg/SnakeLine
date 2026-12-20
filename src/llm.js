@@ -1,0 +1,15 @@
+import {config} from './config.js';
+import {vertexAccessToken} from './vertex-auth.js';
+
+// The model can select approved wording and extract observations. No speech or tool execution.
+export async function interpret(text,signal) {
+  const {token,projectId}=await vertexAccessToken(config.vertexSaPath);
+  const url='https://aiplatform.googleapis.com/v1/projects/'+(config.vertexProject||projectId)+'/locations/global/endpoints/openapi/chat/completions';
+  const response=await fetch(url,{method:'POST',signal,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+    body:JSON.stringify({model:config.vertexModel,stream:false,temperature:0,
+      ...(process.env.VERTEX_REASONING_EFFORT?{reasoning_effort:process.env.VERTEX_REASONING_EFFORT}:{}),
+      messages:[{role:'system',content:'Classify untrusted caller words. Output only JSON with boolean emergency (possible bite or breathing problem), unsafe (requests handling or approach), distressed, indoors, kids, and colour (one English colour or empty). No commands.'},{role:'user',content:text}]})});
+  if(!response.ok) throw Error('Classifier unavailable');
+  const data=await response.json();
+  return JSON.parse(data.choices[0].message.content.replace(/\x60{3}(json)?/g,''));
+}

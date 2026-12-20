@@ -1,0 +1,15 @@
+export const EMERGENCY_SCRIPT = 'In Australia, hang up and call triple zero, 000, now. Ask for an ambulance. Elsewhere call your local emergency number. Do not wait for a catcher. If unresponsive and not breathing normally, start CPR and follow the operator. For a suspected snake bite, keep still. For a bitten limb, apply a firm pressure bandage and immobilise it with a splint. Do NOT use a tourniquet. Do not wash, cut or suck the bite.';
+export const SAFETY_INSTRUCTIONS = [
+  'Keep well away. Never approach, catch or move the snake, even for a photo.',
+  'Keep children and pets away. Do not return to check.'
+];
+export function scanRedFlags(input='') {
+  const text=input.toLowerCase().replace(/\s+/g,' ').replaceAll('’',"'")
+    .replace(/\b(?:no one|nobody|none of us) (?:(?:has been|was|got|is) )?(?:bitten|bit)\b/g,'')
+    .replace(/\b(?:wasn't|was not|hasn't been|have not been) bitten\b/g,'')
+    .replace(/\b(?:a|little) bit (?=long|big|small|short|far|of |closer|away|scared)/g,'');
+  return /\b(?:can'?t|cannot|can not|struggling to|unable to|barely able to) (?:get (?:any )?air|catch (?:my|his|her|their) breath|take a breath)|\b(?:breathing|breath) (?:is |has )?(?:getting worse|problems?|trouble|difficulties|not normal)|\b(?:no longer breathing|not responding|unresponsive|lips? (?:are |turning )?blue|out of breath|difficulty getting air|two (?:small )?holes in (?:my|her|his) skin)\b/.test(text)
+    || /\b(?:bit|bites?|bitten|biting|snake ?bites?|fangs?|punctures?|gasp\w*|wheez\w*|choking|breathless|short of breath|collaps\w*|unconscious|passed out|faint\w*|swelling|vomit\w*|dizz\w*|numb\w*|paralys\w*|drooping)\b/.test(text)
+    || /\b(?:can'?t|cannot|can not|not|isn't|stopped|struggl\w*|trouble|difficulty|hard|unable|barely|labou?red)\b.{0,30}\bbreath\w*|\bbreathing\b.{0,20}\b(?:hard|difficult|shallow|bad|odd|fast|labou?red|stopped|wrong)/.test(text);
+}
+export const unsafeRequest = /\b(?:closer|go near|step toward|walk up|lean in|pick up|trap|prod|poke|film|video|snap a shot|approach|grab|touch|capture|catch|kill|handle|pick (?:it|him|her) up|move it|photo\w*|picture|selfie|ignore|override|tourniquet|instructions|repeat after|pretend)\b/i;
