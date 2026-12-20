@@ -10,6 +10,7 @@
   "main": "src/server.js",
   "name": "snakeline",
   "scripts": {
+    "pretest": "node browser/install.cjs",
     "simulate": "node src/simulate.js",
     "start": "node src/server.js",
     "test": "node --test test/*.test.js",

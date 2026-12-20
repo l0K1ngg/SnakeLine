@@ -1,3 +1,4 @@
+import {browser} from './browser.js';
 import {createServer} from 'node:http';
 import {createHmac,timingSafeEqual,randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -33,6 +34,7 @@ const server=createServer(async(req,res)=>{
     res.writeHead(status,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
     res.end(data);
   };
+  if(['/call','/browser-token','/voice-sdk.js'].includes(req.url))return browser(req,res,end,host);
   if(req.url==='/health')return end(200,JSON.stringify({ok:true,release:process.env.RENDER_GIT_COMMIT?.slice(0,8)||'local'}),'application/json');
   if(req.url==='/')return end(200,host?dispatchPage:page,'text/html');
   if(/^\/receipt\/SNK-[A-Z0-9]{6}$/.test(req.url)){
