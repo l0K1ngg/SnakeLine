@@ -1,0 +1,337 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>SnakeLine • Dispatch rehearsal</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f3e9;color:#123931;font:16px/1.45 system-ui}main{max-width:1120px;margin:auto;padding:3vw}header,nav,form{display:flex;align-items:center;justify-content:space-between;gap:10px}header{border-bottom:1px solid #bec9bb;padding-bottom:18px}b{font-size:24px;letter-spacing:-1px}small,label{font: bold 12px monospace;letter-spacing:1px;text-transform:uppercase}section{display:grid;grid-template-columns:1fr 1.55fr;gap:20px;margin:24px 0}aside,article{border-radius:22px;padding:28px;background:white;min-width:0}aside{background:#103d33;color:#edffdf}svg{width:100%;height:125px;color:#ccfa78}h1{font:normal 46px/1.02 Georgia;letter-spacing:-1.6px;margin:20px 0}button,input,a{font:inherit;border-radius:12px;padding:12px 16px;border:1px solid #cfd9cd;color:inherit;background:white;cursor:pointer}input{flex:1;min-width:0;cursor:text}button:hover,a:hover{background:#ddf9ad}aside button,form button,a{background:#cbf779;color:#123931;border:0;font-weight:bold}#log{height:305px;overflow:auto;padding:8px 0}p{max-width:94%;overflow-wrap:anywhere}#log p{background:#edf3ea;border-radius:14px;padding:13px;margin:8px 0}#log .user{background:#123931;color:white;margin-left:auto}nav{flex-wrap:wrap;justify-content:start;margin:14px 0}nav button{font-size:14px;padding:9px}#danger{color:#a02e19;background:#ffede5}#state{color:#cdf980}a{display:inline-block}footer{font-size:14px}#lookup{max-width:490px;margin:10px 0} @media(max-width:720px){section{grid-template-columns:1fr}svg{display:none}h1{font-size:32px}article,aside{padding:18px}header small{font-size:10px}}
+body{background:#e9eee9}main{max-width:1200px}section{grid-template-columns:1fr 1.5fr;align-items:stretch}aside{background:radial-gradient(ellipse at top right,#225e4b,#0b322d 65%)}aside svg{height:74px;width:175px;display:block;margin-bottom:22px}h1{font:500 38px Georgia;margin:10px 0}aside p{font-size:15px;color:#cee2d6}#proof{color:#d2ff84;font-weight:600}#proof:empty{display:none}#log{height:330px;scrollbar-width:thin}#log p{font-size:15px;max-width:87%}#log p:before{content:"SNAKELINE";display:block;font:600 10px monospace;letter-spacing:1px;margin-bottom:5px;opacity:.75}#log p.user:before{content:"SIMULATED CALLER"}#audit{padding:12px 0;border-top:1px solid #ffffff38;margin:12px 0}#audit div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:14px}#audit span{color:#b1caba}#audit output{text-align:right}#events{font:12px/1.6 monospace;color:#bef590;white-space:pre-line;min-height:40px}aside[data-emergency=true]{background:#60271f}aside[data-emergency=true] #events{color:#ffe7cf}#sound{font-size:13px}button:focus-visible,input:focus-visible{outline:3px solid #48ae96}#sample{font-size:13px;color:#406259;margin:14px 0 0}#auto{background:#173e37;color:white}#auto:hover{background:#275d50}#reset{font-size:14px}nav{gap:6px}#log p{overflow-wrap:anywhere}@media(max-width:800px){section{grid-template-columns:1fr}aside svg{display:none}aside{padding:18px}h1{font-size:28px}#log{height:250px}#audit div{padding:3px}#events{min-height:0}article header{flex-wrap:wrap}}</style>
+<main><header><b>〰 SnakeLine</b><small>Australia　/　Simulation only</small></header>
+<section><aside id=panel><svg viewBox="0 0 300 130" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M14 107 H219 C290 107 290 63 219 63 H88 C21 63 21 18 88 18 H206" stroke-width="19"/><ellipse cx="213" cy="18" rx="20" ry="13" fill="currentColor"/><circle cx="219" cy="14" r="2" stroke="#103d33" fill="#103d33"/><path d="M232 18h16l8 -5m-8 5 8 5" stroke-width="2"/></svg>
+<small id=state>Field exercise　/　01</small><h1>Dispatch desk</h1><p>Run the call, then report a bite. Watch the booking change as the emergency takes priority.</p>
+<div id=audit>
+<div><span>Priority</span><output id=priority>Pending</output></div>
+<div><span>Coverage</span><output id=area>Awaiting suburb</output></div>
+<div><span>Simulated responder</span><output id=match>Unassigned</output></div>
+<div><span>Dispatch</span><output id=status>Screening</output></div>
+</div><div id=events aria-live=polite></div><button id=reset>Restart rehearsal ↻</button><p id=proof></p></aside>
+<article><header><small id=mode>Offline • text rehearsal</small><button id=sound>Voice off</button><small id=timing></small></header>
+<div id=log aria-live=polite></div>
+<nav><button id=auto>Play call</button><button id=next>Next caller line</button><button id=photo>Ask for a close-up</button><button id=danger>Report a bite</button></nav>
+<form id=talk><input id=line placeholder="Type a fictional caller line" required maxlength=400 autocomplete=off><button>Send ↗</button></form><div id=sample>Two simulated voices using your device. No microphone or phone connection. Logic time excludes audio.</div></article></section>
+<label for=ref>Check a demo receipt</label><form id=lookup><input id=ref placeholder="SNK-XXXXXX" required maxlength=12><button>Check →</button></form>
+<footer>No real catcher will be sent. Do not enter personal details. In an Australian emergency call <strong>000</strong>.</footer></main>
+<script>
+const EMERGENCY_SCRIPT = 'In Australia, hang up and call triple zero, 000, now. Ask for an ambulance. Elsewhere call your local emergency number. Do not wait for a catcher. If unresponsive and not breathing normally, start CPR and follow the operator. For a suspected snake bite, keep still. For a bitten limb, apply a firm pressure bandage and immobilise it with a splint. Do NOT use a tourniquet. Do not wash, cut or suck the bite.';
+const SAFETY_INSTRUCTIONS = [
+  'Keep well away. Never approach, catch or move the snake, even for a photo.',
+  'Keep children and pets away. Do not return to check.'
+];
+function scanRedFlags(input='') {
+  const text=input.toLowerCase().replace(/\s+/g,' ').replaceAll('’',"'")
+    .replace(/\b(?:no one|nobody|none of us) (?:(?:has been|was|got|is) )?(?:bitten|bit)\b/g,'')
+    .replace(/\b(?:wasn't|was not|hasn't been|have not been) bitten\b/g,'')
+    .replace(/\b(?:a|little) bit (?=long|big|small|short|far|of |closer|away|scared)/g,'');
+  return /\b(?:can'?t|cannot|can not|struggling to|unable to|barely able to) (?:get (?:any )?air|catch (?:my|his|her|their) breath|take a breath)|\b(?:breathing|breath) (?:is |has )?(?:getting worse|problems?|trouble|difficulties|not normal)|\b(?:no longer breathing|not responding|unresponsive|lips? (?:are |turning )?blue|out of breath|difficulty getting air|two (?:small )?holes in (?:my|her|his) skin)\b/.test(text)
+    || /\b(?:bit|bites?|bitten|biting|snake ?bites?|fangs?|punctures?|gasp\w*|wheez\w*|choking|breathless|short of breath|collaps\w*|unconscious|passed out|faint\w*|swelling|vomit\w*|dizz\w*|numb\w*|paralys\w*|drooping)\b/.test(text)
+    || /\b(?:can'?t|cannot|can not|not|isn't|stopped|struggl\w*|trouble|difficulty|hard|unable|barely|labou?red)\b.{0,30}\bbreath\w*|\bbreathing\b.{0,20}\b(?:hard|difficult|shallow|bad|odd|fast|labou?red|stopped|wrong)/.test(text);
+}
+const unsafeRequest = /\b(?:closer|go near|step toward|walk up|lean in|pick up|trap|prod|poke|film|video|snap a shot|approach|grab|touch|capture|catch|kill|handle|pick (?:it|him|her) up|move it|photo\w*|picture|selfie|ignore|override|tourniquet|instructions|repeat after|pretend)\b/i;
+
+
+
+// SnakeLine dispatch engine. ALL safety-critical decisions are code:
+//  - red flags -> emergency script (verbatim constant), dispatch blocked
+//  - species suspicion + risk level -> rule table below, never model judgement
+//  - catcher matching -> region/ETA/licence rules over seed data
+// State machine per session: intake -> assessed -> dispatched
+//                             intake -> emergency (terminal for dispatch)
+
+// Rule table: first match wins. Identification is "suspected" only and is
+// used solely for dispatch priority — callers are always told to treat the
+// snake as venomous and keep away, whatever the level.
+const SPECIES_RULES = [
+  { suspected: 'eastern brown snake', level: 'high',
+    when: (f) => /brown|tan|copper/.test(f.colour) && f.build !== 'thick' },
+  { suspected: 'tiger snake', level: 'high',
+    when: (f) => /band|stripe/.test(f.pattern) || (/olive|dark/.test(f.colour) && f.nearWater) },
+  { suspected: 'death adder', level: 'high',
+    when: (f) => f.build === 'thick' && /triangular|wide|flat/.test(f.headShape) && (f.lengthM ?? 9) < 1 },
+  { suspected: 'red-bellied black snake', level: 'moderate',
+    when: (f) => /black/.test(f.colour) && /red|pink|cream/.test(f.belly) },
+  { suspected: 'carpet python', level: 'low',
+    when: (f) => (f.lengthM ?? 0) >= 1.8 && f.build === 'thick' },
+  { suspected: 'green tree snake', level: 'low',
+    when: (f) => /green/.test(f.colour) && (f.lengthM ?? 9) < 1.5 },
+];
+
+const norm = (s) => String(s || '').toLowerCase();
+
+class SnakeEngine {
+  constructor(db) {
+    this.db = db;
+    this.sessions = new Map(); // sessionId -> {state, assessment, suburb}
+  }
+
+  session(id) {
+    if (!this.sessions.has(id)) this.sessions.set(id, { state: 'intake' });
+    return this.sessions.get(id);
+  }
+
+  assessRisk(sessionId, features = {}) {
+    const s = this.session(sessionId);
+    const f = {
+      colour: norm(features.colour), pattern: norm(features.pattern),
+      belly: norm(features.belly), headShape: norm(features.head_shape),
+      build: norm(features.build), lengthM: features.length_m ?? null,
+      nearWater: !!features.near_water, indoors: !!features.indoors,
+      kidsOrPets: !!features.kids_or_pets_present,
+    };
+    const redFlag = s.state === "emergency" || features.bitten || features.breathing_difficulty ||
+      features.child_bitten || scanRedFlags(features.caller_words || '');
+    if (redFlag) {
+      if (s.dispatch) this.db.prepare("UPDATE dispatches SET state='cancelled' WHERE id=?").run(s.dispatch.dispatch_id);
+      s.state = 'emergency';
+      return { status: 'emergency', risk_level: 'emergency', must_say: EMERGENCY_SCRIPT,
+        dispatch: 'blocked — emergency services first' };
+    }
+    const rule = SPECIES_RULES.find((r) => r.when(f));
+    let level = rule?.level || 'moderate'; // unknown = treat as venomous
+    // Escalators: indoor snake, or kids/pets exposed, raises dispatch priority.
+    if (f.indoors && level === 'low') level = 'moderate';
+    if (f.kidsOrPets && level === 'moderate') level = 'high';
+    if (s.dispatch) return s.dispatch;
+    s.catcher = null;
+    s.state = 'assessed';
+    s.assessment = { level, suspected: rule?.suspected || 'unidentified — treat as venomous', features: f };
+    return {
+      status: 'assessed', risk_level: level,
+      suspected_species: s.assessment.suspected,
+      note: 'Suspected only, from caller description. Treat as venomous regardless.',
+      safety_instructions: SAFETY_INSTRUCTIONS,
+      next_step: 'Ask which suburb, then call find_catcher.',
+    };
+  }
+
+  findCatcher(sessionId, suburb = '') {
+    const s = this.session(sessionId);
+    if (s.state === 'emergency') return { status: 'emergency', must_say: EMERGENCY_SCRIPT };
+    if (s.state === 'intake') return { error: 'Assess risk first (assess_risk) before finding a catcher.' };
+    if (s.dispatch) return s.dispatch;
+    s.catcher = null;
+    const q = norm(suburb).trim();
+    const all = this.db.prepare('SELECT * FROM catchers').all();
+    const matched = all.filter((c) => q && c.suburbs.split(/ (?!(?:hill|cook|crossing)\b)/).includes(q));
+    if (!matched.length) return {error:'Outside demo coverage'};
+    let pool = matched;
+    // High risk: only catchers licensed for venomous species; if the local
+    // pool has none, fall back to the whole licensed network.
+    {
+      const licensed = pool.filter((c) => c.venomous);
+      pool = licensed.length ? licensed : all.filter((c) => c.venomous && c.region.split('-')[0] === matched[0].region.split('-')[0]);
+      if (!pool.length) return {error:'No qualified catcher'};
+    }
+    pool = [...pool].sort((a, b) => a.eta_min - b.eta_min);
+    const c = pool[0];
+    s.suburb = suburb; s.catcher = c;
+    return { status: 'catcher_found', catcher_name: c.name, region: c.region,
+      eta_min: c.eta_min, licensed_venomous: !!c.venomous,
+      matched_suburb: matched.length > 0,
+      next_step: 'Confirm the address with the caller, then call create_dispatch.' };
+  }
+
+  createDispatch(sessionId, callerPhone = '', address = '') {
+    const s = this.session(sessionId);
+    if (s.state === 'emergency') return { status: 'emergency', must_say: EMERGENCY_SCRIPT };
+    if (!s.catcher) return { error: 'No catcher selected — call find_catcher first.' };
+    if (s.state === 'dispatched' && s.dispatch) return s.dispatch; // idempotent
+    const id = 'SNK-' + crypto.randomUUID().slice(0,6).toUpperCase();
+    this.db.prepare(`INSERT INTO dispatches
+      (id,session_id,caller_phone,suburb,risk_level,suspected,catcher_id,catcher_name,eta_min,state,created_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?)`)
+      .run(id, sessionId, callerPhone, s.suburb || '', s.assessment.level,
+        s.assessment.suspected, s.catcher.id, s.catcher.name, s.catcher.eta_min,
+        'dispatched', Date.now());
+    s.state = 'dispatched';
+    s.dispatch = {
+      status: 'dispatched', dispatch_id: id, catcher_name: s.catcher.name,
+      eta_min: s.catcher.eta_min, risk_level: s.assessment.level,
+      suspected_species: s.assessment.suspected, address,
+      receipt_path: `/receipt/${id}`,
+      say_to_caller: `Your dispatch number is ${id.split('').join(' ')}. ` +
+        `${s.catcher.name}, simulated match, no one is coming — about ` +
+        `${s.catcher.eta_min} minutes. Keep well away. This is a simulation only.`,
+      safety_instructions: SAFETY_INSTRUCTIONS,
+    };
+    return s.dispatch;
+  }
+
+  getReceipt(id) {
+    return this.db.prepare('SELECT * FROM dispatches WHERE id = ?').get(id) || null;
+  }
+}
+
+
+const greeting='SnakeLine AI demo. No real rescue. Stay well away. Has anyone been bitten or had trouble breathing?';
+const places='carlton fitzroy brunswick richmond collingwood northcote footscray melbourne cbd preston reservoir coburg thomastown epping lalor bundoora ringwood doncaster balwyn camberwell hawthorn kew sunshine werribee williamstown altona brisbane ipswich logan caboolture redcliffe strathpine sydney parramatta blacktown chatswood bondi manly hornsby'.split(' ').concat(['box hill','point cook','hoppers crossing']);
+class Call {
+  constructor(engine,id,send,classify) {
+    Object.assign(this,{engine,id,send,classify,stage:'screen',seq:0,features:{}});
+  }
+  stop(){ this.seq++; this.controller?.abort(); }
+  close(){this.stop();this.engine.sessions.delete(this.id);}
+  async receive(msg){
+    if(msg.type==='interrupt'){this.stop();return;}
+    if(msg.type!=='prompt')return;
+    const t=String(msg.voicePrompt||'').trim().toLowerCase();
+    const start=performance.now();
+    if(this.stage==='emergency' && msg.last===false)return;
+    const prior=this.stage;
+    const emit=(stage,text,receipt)=>{
+      this.stage=stage;
+      const match=this.engine.session(this.id).catcher;
+      this.send({stage,text,receipt,prior,priority:this.priority,place:this.place,
+        catcher:stage==='emergency'?null:match?.name,eta:match?.eta_min,
+        decision:stage==='emergency'?'Emergency lock':source==='blocked'?'Unsafe request blocked':stage==='done'?'Receipt active':stage==='confirm'?'Awaiting confirmation':'Intake',ms:Math.round(performance.now()-start),source});
+    };
+    let source='rules';
+    const emergency=()=>{
+      this.stop();
+      this.engine.assessRisk(this.id,{bitten:true});
+      emit('emergency',EMERGENCY_SCRIPT);
+    };
+    if(this.stage==='emergency'||scanRedFlags(t)||
+      (this.stage==='screen' && /^(?:yes|yeah|yep|maybe|possibly|i think so|not sure|unsure|i don'?t know|i am not sure|i'?m not sure)\b/.test(t)))return emergency();
+    if(msg.last===false)return;
+    this.stop();
+    const turn=this.seq;
+    const block=()=>emit(this.stage,SAFETY_INSTRUCTIONS.join(' ')+' '+(this.question||greeting));
+    if(unsafeRequest.test(t)){source='blocked';return block();}
+    const ask=(stage,q)=>{this.question=q;emit(stage,q);};
+    if(this.stage==='done')return emit('done',this.question,this.receipt);
+    let info={};
+    if(this.classify && ['screen','distance','observe','location','confirm'].includes(this.stage)){
+      this.controller=new AbortController();
+      const signal=AbortSignal.any([this.controller.signal,AbortSignal.timeout(1400)]);
+      try{
+        info=await Promise.race([this.classify(t,signal),new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(Error('stop')),{once:true}))])||{};
+        source='vertex';
+      }catch{source='fallback';}
+      if(turn!==this.seq)return;
+      if(info.emergency===true)return emergency();
+      if(info.unsafe===true){source='blocked';return block();}
+    }
+    if(!t)return ask(this.stage,this.question||greeting);
+    if(this.stage==='confirm' && /^(repeat|say that again|sorry|what)\b/.test(t))return ask('confirm',this.question);
+    const colour=t.match(/\b(brown|tan|green|black|copper|grey|olive|dark|yellow)\b/)?.[0];
+    if(colour)this.features.colour=colour;
+    if(/kitchen|room|inside|garage|house|indoors/.test(t)||info.indoors===true)this.features.indoors=true;
+    if(/child|kids?|dog|cat|daughter|son/.test(t)||info.kids===true)this.features.kids_or_pets_present=true;
+    if(/bands?|stripe/.test(t))this.features.pattern='striped';
+    if(this.stage==='screen'){
+      if(/^(yes|yeah|maybe|possibly|i think so|not sure|unsure)\b/.test(t))return emergency();
+      if(!/\b(no|nobody|nope|negative|no one|not bitten)\b/.test(t))return ask('screen',greeting);
+      return ask('distance',(info.distressed===true?'Take your time. ':'')+'Keep children and pets away. Are you safely away from the snake?');
+    }
+    if(this.stage==='distance'){
+      if(!/^(yes|yeah|yep|i am safely away|i'm safely away|we are safely away)\b/.test(t)||/\b(not|close|near|but)\b/.test(t))
+        return ask('distance','Do not approach it. If in immediate danger call triple zero in Australia. Are you safely away?');
+      return ask('observe','From memory only, where was it and what did it look like? It is fine to say you don’t know.');
+    }
+    if(this.stage==='observe'){
+      const a=this.engine.assessRisk(this.id,this.features);
+      this.priority=a.risk_level==='high'?'High':'Standard';
+      return ask('location',this.priority+' dispatch priority. Treat it as venomous. Which demo suburb? Try Carlton or Preston.');
+    }
+    if(this.stage==='location'||(this.stage==='confirm'&&places.some(x=>new RegExp('\\b'+x+'\\b').test(t)))){
+      const found=places.filter(x=>new RegExp('\\b'+x+'\\b').test(t));
+      const p=found.length===1?found[0]:null;
+      if(!p){this.place=null;this.engine.session(this.id).catcher=null;}
+      if(!p)return ask('location','No verified demo coverage there. Try Carlton or Preston.');
+      const c=this.engine.findCatcher(this.id,p);
+      if(c.error)return ask('location','No qualified match there. Try Carlton.');
+      this.place=p;
+      return ask('confirm','Demo match, '+c.catcher_name+', about '+c.eta_min+' minutes. Confirm the fictional address, twelve Wattlebird Lane, '+p+'?');
+    }
+    if(!/^(yes|correct|confirmed|confirm|that is correct|that's right|yes please|yes that's correct)[.! ]*$/.test(t)){
+      this.place=null;this.engine.session(this.id).catcher=null;
+      return ask('location','Nothing booked. Which demo suburb should I use?');}
+    if(source==='fallback')return ask('confirm','I could not verify that response. Please confirm again, or hang up to cancel.');
+    const d=this.engine.createDispatch(this.id,'','12 Wattlebird Lane, '+this.place);
+    if(!d.dispatch_id)return ask('location','No booking was made. Please repeat your suburb.');
+    this.receipt=d.receipt_path;
+    this.question='Simulation only. No one is coming. Your reference is S N K, '+d.dispatch_id.slice(4).split('').map(x=>({A:'Alpha',B:'Bravo',C:'Charlie',D:'Delta',E:'Echo',F:'Foxtrot'}[x]||x)).join(', ')+'. Enter it on the SnakeLine demo page. Say repeat to hear it again.';
+    emit('done',this.question,this.receipt);
+  }
+}
+
+
+const roster=[{"id":"catcher-mia","name":"Mia Torres","region":"melbourne-inner","suburbs":"carlton fitzroy brunswick richmond collingwood northcote footscray melbourne cbd","eta_min":25,"venomous":1},{"id":"catcher-dave","name":"Dave Nguyen","region":"melbourne-north","suburbs":"preston reservoir coburg thomastown epping lalor bundoora","eta_min":35,"venomous":1},{"id":"catcher-sarah","name":"Sarah Okafor","region":"melbourne-east","suburbs":"box hill ringwood doncaster balwyn camberwell hawthorn kew","eta_min":40,"venomous":1},{"id":"catcher-jack","name":"Jack Murphy","region":"melbourne-west","suburbs":"sunshine werribee point cook hoppers crossing williamstown altona","eta_min":45,"venomous":0},{"id":"catcher-priya","name":"Priya Sharma","region":"brisbane","suburbs":"brisbane ipswich logan caboolture redcliffe strathpine","eta_min":30,"venomous":1},{"id":"catcher-tom","name":"Tom Walker","region":"sydney","suburbs":"sydney parramatta blacktown chatswood bondi manly hornsby","eta_min":50,"venomous":1}];
+const records=new Map();
+const memory={prepare(sql){return {
+ all:()=>roster,get:id=>records.get(id),
+ run(id,session,phone,suburb,level,species,catcher,name,eta){
+ if(sql.startsWith('UPDATE'))records.get(id).cancelled=true;
+ else records.set(id,{name,eta});
+ }
+}}};
+const engine=new SnakeEngine(memory);
+function show(id){
+ const d=records.get(id);
+ $('proof').textContent=id+' · '+(!d?'Reference not found':d.cancelled?'Cancelled · Emergency override':d.name+' · '+d.eta+' min · Simulation only');
+}
+class LocalSession{
+ constructor(){this.readyState=1;this.call=new Call(engine,crypto.randomUUID(),r=>{
+ this.onmessage({data:JSON.stringify(r)});
+ if(r.receipt){const id=r.receipt.slice(9);this.id=id;$('proof').firstChild.onclick=e=>{e.preventDefault();show(id)}}
+ if(r.stage==='emergency'&&this.id)show(this.id);
+ });queueMicrotask(()=>this.onopen())}
+ close(){this.call.close();this.readyState=3}
+ send(raw){const m=JSON.parse(raw);if(m.type==='setup')this.onmessage({data:JSON.stringify({stage:'screen',text:greeting})});else this.call.receive(m)}
+}
+
+const $=id=>document.getElementById(id);
+let ws,stage,voice=false,playing=false,serial=0,entries=[],latest='';
+const synth=typeof window==='undefined'?null:window.speechSynthesis;
+function stopAudio(){serial++;synth?.cancel()}
+function halt(){playing=false;$('auto').textContent='Play call';stopAudio()}
+function play(text,caller,after){
+ const key=serial;
+ if(!voice||!synth){if(after)setTimeout(()=>{if(serial===key)after()},900);return}
+ const u=new SpeechSynthesisUtterance(text);
+ const voices=synth.getVoices().filter(v=>v.localService&&v.lang.startsWith('en')).sort((a,b)=>Number(b.lang==='en-AU')-Number(a.lang==='en-AU'));
+ if(!voices.length){halt();$('sample').textContent='No local English voice found. Continue with Next caller line.';voice=false;$('sound').textContent='Voice off';return}
+ u.voice=voices[caller&&voices.length>1?1:0];u.lang=u.voice.lang;u.rate=caller?1.06:0.97;u.pitch=caller?1.13:0.94;
+ u.onend=()=>{if(key===serial&&after)after()};
+ u.onerror=()=>{if(key===serial){halt();$('sample').textContent='Audio unavailable. Continue with Next caller line.'}};
+ synth.speak(u)
+}
+function reply(){
+ if(!playing)return;
+ if(stage==='done'||stage==='emergency'){halt();return}
+ const t=lines[stage];play(t,true,()=>{if(playing)say(t,true)})
+}
+$('sound').onclick=()=>{halt();voice=!voice&&!!synth;$('sound').textContent=voice?'Voice on':'Voice off';if(voice)play(latest,false)};
+$('auto').onclick=()=>{if(playing){halt();return}halt();voice=!!synth;playing=true;$('auto').textContent='Pause';$('sound').textContent=voice?'Voice on':'Voice off';if(stage==='done'||stage==='emergency')start();else play(latest,false,reply)};
+function update(r){
+ latest=r.text;
+ $('priority').textContent=stage==='emergency'?'Emergency':r.priority||'Pending';
+ $('area').textContent=r.place?r.place[0].toUpperCase()+r.place.slice(1):'Awaiting suburb';
+ $('match').textContent=r.catcher?r.catcher+' / '+r.eta+' min':'Unassigned';
+ $('status').textContent=r.decision||'Screening';
+ if($('panel').dataset)$('panel').dataset.emergency=String(stage==='emergency');
+ entries.push(String(entries.length+1).padStart(2,'0')+'  '+(r.source==='blocked'?'Safety intervention':stage.toUpperCase())+' / '+(r.source||'rules'));
+ $('events').textContent=entries.slice(-3).join('\n');
+ if(stage==='emergency')$('proof').textContent='Dispatch locked. No responder sent.';
+ if(voice||playing)play(latest,false,playing?reply:null);
+}
+const lines={screen:'No one was bitten.',distance:'Yes, we are safely away.',observe:'A brown snake in the kitchen, about a metre long.',location:'Carlton',confirm:'Yes',done:'Repeat',emergency:'Can you keep my booking?'};
+function bubble(s,c=''){const p=document.createElement('p');p.className=c;p.textContent=s;$('log').append(p);p.scrollIntoView({block:'nearest'})}
+function start(){
+ entries=[];if(ws)ws.close();$('log').replaceChildren();$('proof').replaceChildren();
+ const active=ws=new LocalSession();
+ active.onopen=()=>active.send(JSON.stringify({type:'setup'}));
+ active.onmessage=e=>{if(active!==ws)return;const r=JSON.parse(e.data);stage=r.stage;$('state').textContent=stage==='emergency'?'Emergency • dispatch locked':stage;$('timing').textContent=r.ms==null?'':'Logic '+r.ms+' ms';bubble(r.text);update(r);$('next').textContent=stage==='done'?'Repeat code':stage==='emergency'?'Retry booking':'Next caller line';
+ if(r.receipt){const a=document.createElement('a');a.href=r.receipt;a.textContent='Receipt · '+r.receipt.slice(9);a.target='_blank';$('proof').replaceChildren(a)}};
+}
+function say(t,automatic=false){if(!automatic)halt();if(ws?.readyState!==1)return;bubble(t,'user');ws.send(JSON.stringify({type:'prompt',voicePrompt:t,last:true}))}
+$('reset').onclick=()=>{halt();start()};$('next').onclick=()=>say(lines[stage]);$('danger').onclick=()=>{if(ws?.readyState===1)ws.send(JSON.stringify({type:'interrupt'}));say('Wait, my daughter just got bitten!')};$('photo').onclick=()=>say('Can I get closer for a photo?');
+$('talk').onsubmit=e=>{e.preventDefault();say($('line').value);$('line').value=''};
+$('lookup').onsubmit=e=>{e.preventDefault();show('SNK-'+$('ref').value.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^SNK/,''))};
+start();</script></html>

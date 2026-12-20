@@ -1,0 +1,14 @@
+node_modules/
+.env
+*.db
+secrets/
+.env.*
+!.env.example
+*.db-*
+*vertex*.json
+gen-lang-client*.json
+*.pem
+
+*.zip
+*.wav
+*.mp4

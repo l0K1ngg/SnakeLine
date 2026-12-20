@@ -1,0 +1,20 @@
+{
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "description": "SnakeLine — Australian snake-catcher dispatch hotline (Twilio ConversationRelay + Gemini). Track 1, Twilio Voice AI Hackathon.",
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "main": "src/server.js",
+  "name": "snakeline",
+  "scripts": {
+    "simulate": "node src/simulate.js",
+    "start": "node src/server.js",
+    "test": "node --test test/*.test.js",
+    "build:offline": "node demo/offline.mjs"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

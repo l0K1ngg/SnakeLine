@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: snakeline
+    runtime: node
+    plan: free
+    autoDeployTrigger: "off"
+    buildCommand: npm ci --ignore-scripts && npm test
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: PUBLIC_HOST
+        sync: false
+      - key: LLM_PROVIDER
+        value: vertex
+      - key: VERTEX_REGION
+        value: global
+      - key: VERTEX_MODEL
+        value: google/gemini-4-neon
+      - key: VERTEX_SA_JSON
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
