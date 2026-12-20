@@ -38,3 +38,12 @@ test('valid signed voice webhook returns interruptible TwiML',async()=>{
  const res={writeHead(status){this.status=status},end(body){this.body=String(body)}};
  await handle(req,res);assert.equal(res.status,200);assert.match(res.body,/preemptible="true"/);assert.match(res.body,/wss:\/\/demo.example\/ws/);
 });
+test('fixed caller audio contains no outbound dial or redirects',async()=>{
+ for(let i=1;i<=20;i++){
+  const {body}=await request('/caller/'+i+'/123456','POST');
+  assert.match(body,/digits="123456"/);assert.match(body,/<Hangup\/>/);
+  assert.doesNotMatch(body,/Dial|Redirect|Record/);
+ }
+ assert.equal((await request('/caller/21/123456')).status,404);
+ assert.equal((await request('/caller/1/abcdef')).status,404);
+});

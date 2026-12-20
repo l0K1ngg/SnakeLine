@@ -10,6 +10,7 @@ import {interpret} from './llm.js';
 import {PairDesk} from './pair.js';
 import {RelayMetrics} from './metrics.js';
 import {RelaySessions} from './relay.js';
+import {callerXml} from './caller.js';
 const sessions=new RelaySessions();
 const pairing=new PairDesk();
 const host=config.publicHost;
@@ -46,6 +47,11 @@ const server=createServer(async(req,res)=>{
     <p>No real responder has been sent. In an Australian emergency call 000.</p><a href="/">Return to SnakeLine</a></main>`;
     return end(200,card+(d.state==='cancelled'?'':'<script>let checks=0;const timer=setInterval(async()=>{if(++checks>100)clearInterval(timer);try{const res=await fetch(location.href,{headers:{Accept:"application/json"}});if(res.ok&&(await res.json()).state==="cancelled")location.reload()}catch{}},3000)</script>'),'text/html');
   }
+  const drill=req.url.match(/^\/caller\/(\d{1,2})\/(\d{6})$/);
+  if(drill&&['GET','POST'].includes(req.method)){
+    const xml=callerXml(Number(drill[1]),drill[2]);
+    return xml?end(200,xml,'text/xml'):end(404,'Not found');
+  }
   if(req.url==='/voice'&&req.method==='POST'){
     let raw='';
     try{for await(const part of req){raw+=part;if(raw.length>16384)return end(413,'');}}catch{return end(400,'');}
@@ -61,7 +67,8 @@ server.on('upgrade',(req,socket,head)=>{
   const local=!host&&req.url==='/practice'&&req.headers.origin==='http://127.0.0.1:'+config.port;
   if(!local&&!(req.url==='/ws'&&signed(req)))return socket.destroy();
   wss.handleUpgrade(req,socket,head,ws=>{
-    function create(){
+    function create(setup){
+      const loopback=setup?.from==='+12395108530'&&setup?.to===setup.from;
       const metrics=new RelayMetrics(),channel=pairing.channel(metrics),trace=randomUUID(),began=performance.now();
       const log=(event,extra={})=>{
         if(!local)console.info(JSON.stringify({trace,event,elapsedMs:Math.round(performance.now()-began),...extra}));
@@ -72,7 +79,7 @@ server.on('upgrade',(req,socket,head)=>{
         channel.event(r);
         log('response',{stage:r.stage,source:r.source,logicMs:r.ms});
         if(session.ws?.readyState===1)session.ws.send(JSON.stringify(local?r:{type:'text',token:r.text,last:true,interruptible:r.stage!=='emergency'}));
-      },!local&&config.llmProvider==='vertex'?interpret:null);
+      },!loopback&&!local&&config.llmProvider==='vertex'?interpret:null);
       return session;
     }
     let state=local?create():null;
@@ -81,7 +88,7 @@ server.on('upgrade',(req,socket,head)=>{
       if(m?.type==='setup'){
         if(local)return ws.send(JSON.stringify({stage:'screen',text:greeting}));
         if(state)return;
-        state=sessions.attach(m,ws,create);
+        state=sessions.attach(m,ws,()=>create(m));
         if(!state)return ws.close(1008);
         state.metrics.input(m);
         state.log(m.connectionType==='reconnect'?'reconnect':'setup');
