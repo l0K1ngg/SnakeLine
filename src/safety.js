@@ -4,6 +4,7 @@ export const SAFETY_INSTRUCTIONS = [
   'Keep children and pets away. Do not return to check.'
 ];
 export function scanRedFlags(input='') {
+  if(/\b(?:no one|nobody|was not|wasn't|wasn’t|no bites?)\b.*\b(?:not sure|maybe|i think|as far as i know|i guess|probably|except)\b/i.test(input)&&/\b(?:bitten|bit|bites?)\b/i.test(input))return true;
   if(/\b(?:not breathing|breathing (?:is )?(?:getting harder|a lot harder|really hard)|air hunger|can barely breathe|struggling for breath|having a hard time breathing|went limp|stopped responding|cannot get (?:a|enough) breath|struck (?:at )?my (?:child|kid)|bitten or not)\b/i.test(input))return true;
   if(/\b(?:bitten|bit|bites?)\b.*\b(?:except|apart from|other than)\b|\b(?:not sure|unsure|uncertain|doubt|maybe|possibly)\b.*\b(?:bitten|bit|bites?)\b/i.test(input))return true;
   const text=input.toLowerCase().replace(/\s+/g,' ').replaceAll('’',"'")

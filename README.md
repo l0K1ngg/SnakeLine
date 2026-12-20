@@ -38,3 +38,9 @@ Try the unknown-colour response, then report a child before confirming. The desk
 The signed relay enables applicationReconnect. A matching callSid and sessionId can resume an interrupted socket on the same worker for 30 seconds. Unfinished inference is discarded. A restart, expired session or new phone call cannot restore it. This does not redial the caller.
 
 The field tests exercise the same hazards at six different stages. The wire test uses local loopback, synthetic setup and keypad events, a dropped WebSocket and a memory-only database. No live phone, cloud inference, paid API or external credentials are required by the tests. The suite cannot measure speech recognition accuracy, real interruption quality or acoustic latency.
+
+## Measuring a real call
+
+Pair the page with the keypad before answering the first question. At disconnect, choose **Save session report** on that screen before resetting. The file contains the last 100 structured events, reference changes, server decision timings, interruption counts, model fallback counts and relay connection duration. Keep this file private. It does not measure what reached the caller's ear. Check acoustic delay and whether speech was actually cut off against independent call audio. Check billed duration against the provider call record. A resumed socket updates the report on its next disconnect.
+
+See [20 scenario fixtures](test/scenarios.test.js) for prompts and expectations. These are offline tests. They do not represent 20 live calls. For live testing, check available credits, place one pilot call, validate pricing, routing and the event report before continuing. The service does not initiate calls.

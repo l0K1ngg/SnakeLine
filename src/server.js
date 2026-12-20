@@ -8,6 +8,7 @@ import {openDb} from './db.js';
 import {Call,greeting} from './call.js';
 import {interpret} from './llm.js';
 import {PairDesk} from './pair.js';
+import {RelayMetrics} from './metrics.js';
 import {RelaySessions} from './relay.js';
 const sessions=new RelaySessions();
 const pairing=new PairDesk();
@@ -49,7 +50,7 @@ const server=createServer(async(req,res)=>{
     let raw='';
     try{for await(const part of req){raw+=part;if(raw.length>16384)return end(413,'');}}catch{return end(400,'');}
     if(!signed(req,Object.fromEntries(new URLSearchParams(raw))))return end(403,'Forbidden');
-    return end(200,'<Response><Connect><ConversationRelay applicationReconnect="true" url="wss://'+host+'/ws" dtmfDetection="true" welcomeGreetingInterruptible="speech" reportInputDuringAgentSpeech="any" interruptible="speech" interruptSensitivity="high" preemptible="true" speechTimeout="750" language="en-AU" transcriptionProvider="Deepgram" speechModel="nova-3" ttsProvider="Amazon" voice="Olivia-Neural" welcomeGreeting="'+greeting+'"/></Connect></Response>','text/xml');
+    return end(200,'<Response><Connect><ConversationRelay applicationReconnect="true" partialPrompts="true" hints="Carlton, Preston, Wattlebird Lane, snake, bitten, breathing" url="wss://'+host+'/ws" dtmfDetection="true" welcomeGreetingInterruptible="speech" reportInputDuringAgentSpeech="any" interruptible="speech" interruptSensitivity="high" preemptible="true" speechTimeout="650" language="en-AU" transcriptionProvider="Deepgram" speechModel="nova-3" ttsProvider="Amazon" voice="Olivia-Neural" welcomeGreeting="'+greeting+'"/></Connect></Response>','text/xml');
   }
   end(404,'Not found');
 });
@@ -61,12 +62,13 @@ server.on('upgrade',(req,socket,head)=>{
   if(!local&&!(req.url==='/ws'&&signed(req)))return socket.destroy();
   wss.handleUpgrade(req,socket,head,ws=>{
     function create(){
-      const channel=pairing.channel(),trace=randomUUID(),began=performance.now();
+      const metrics=new RelayMetrics(),channel=pairing.channel(metrics),trace=randomUUID(),began=performance.now();
       const log=(event,extra={})=>{
         if(!local)console.info(JSON.stringify({trace,event,elapsedMs:Math.round(performance.now()-began),...extra}));
       };
-      const session={channel,log,ws};
+      const session={channel,log,ws,metrics};
       session.call=new Call(engine,trace,r=>{
+        metrics.output(r);
         channel.event(r);
         log('response',{stage:r.stage,source:r.source,logicMs:r.ms});
         if(session.ws?.readyState===1)session.ws.send(JSON.stringify(local?r:{type:'text',token:r.text,last:true,interruptible:r.stage!=='emergency'}));
@@ -81,10 +83,12 @@ server.on('upgrade',(req,socket,head)=>{
         if(state)return;
         state=sessions.attach(m,ws,create);
         if(!state)return ws.close(1008);
+        state.metrics.input(m);
         state.log(m.connectionType==='reconnect'?'reconnect':'setup');
         return;
       }
       if(!state||state.ws!==ws||!m)return;
+      state.metrics.input(m);
       const {channel,log,call}=state;
       if(m.type==='dtmf'){channel.digit(m.digit);return}
       if(m.type==='interrupt')channel.interrupt();
@@ -92,7 +96,7 @@ server.on('upgrade',(req,socket,head)=>{
       call.receive(m).catch(()=>ws.close(1011));
     });
     ws.on('close',()=>{
-      state?.log('closed');
+      if(state?.ws===ws){state.channel.summary();state.log('closed',{responses:state.metrics.turns,interrupts:state.metrics.interrupts})}
       if(local){state.channel.close();state.call.close()}
     });
     ws.on('error',()=>ws.terminate());

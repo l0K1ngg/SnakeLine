@@ -43,9 +43,15 @@ test('loopback phone, keypad, desk, drop, restore and cancellation',{timeout:500
  line.write({type:'interrupt'});assert.equal((await desk.read()).type,'interrupt');
  assert.equal((await say('Sorry, Preston')).place,'preston');
  line.terminate();await once(line,'close');
+ const snapshot=await desk.read();assert.equal(snapshot.type,'summary');
+ assert.equal(snapshot.report.interruptEvents,1);
  line=await phone('reconnect');
  const r=await say('yes');assert.equal(r.stage,'done');
  assert.equal((await say('repeat')).receipt,r.receipt);
  assert.equal((await say('she cannot breathe')).stage,'emergency');
  assert.equal(engine.getReceipt(r.receipt.slice(9)).state,'cancelled');
+ line.terminate();
+ const {report}=await desk.read();
+ assert.equal(report.reconnects,1);assert.equal(report.actions.at(-1).stage,'emergency');
+ assert.doesNotMatch(JSON.stringify(report),/cannot breathe|Preston|CA1111|VX0000/);
 });

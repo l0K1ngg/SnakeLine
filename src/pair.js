@@ -16,7 +16,7 @@ export class PairDesk {
     this.waiting.set(pin,entry);
     ws.send(JSON.stringify({type:'pin',pin}));
   }
-  channel(){
+  channel(metrics){
     let digits='',attempts=0,screen,closed=false,last;
     const send=data=>{if(screen?.readyState===1)screen.send(JSON.stringify(data))};
     return {
@@ -38,6 +38,7 @@ export class PairDesk {
       event:({stage,decision,source,ms,catcher,place,priority,eta,receipt,revoked,coverage,evidence})=>{
         if(!closed){last={type:'state',stage,decision,source,ms,catcher,place,priority,eta,receipt,revoked,coverage,evidence};send(last)}
       },
+      summary:()=>{if(metrics)send({type:'summary',report:metrics.report()})},
       interrupt:()=>send({type:'interrupt'}),
       close:()=>{closed=true;send({type:'ended'});screen?.close(1000);screen=null}
     }
