@@ -11,6 +11,7 @@ import {PairDesk} from './pair.js';
 import {RelayMetrics} from './metrics.js';
 import {RelaySessions} from './relay.js';
 import {callerXml} from './caller.js';
+import {isProbe,probeResult} from './probe.js';
 const sessions=new RelaySessions();
 const pairing=new PairDesk();
 const host=config.publicHost;
@@ -68,12 +69,12 @@ server.on('upgrade',(req,socket,head)=>{
   if(!local&&!(req.url==='/ws'&&signed(req)))return socket.destroy();
   wss.handleUpgrade(req,socket,head,ws=>{
     function create(setup){
-      const loopback=setup?.from==='+12395108530'&&setup?.to===setup.from;
+      const loopback=isProbe(setup);
       const metrics=new RelayMetrics(),channel=pairing.channel(metrics),trace=randomUUID(),began=performance.now();
       const log=(event,extra={})=>{
         if(!local)console.info(JSON.stringify({trace,event,elapsedMs:Math.round(performance.now()-began),...extra}));
       };
-      const session={channel,log,ws,metrics};
+      const session={channel,log,ws,metrics,loopback};
       session.call=new Call(engine,trace,r=>{
         metrics.output(r);
         channel.event(r);
@@ -103,7 +104,7 @@ server.on('upgrade',(req,socket,head)=>{
       call.receive(m).catch(()=>ws.close(1011));
     });
     ws.on('close',()=>{
-      if(state?.ws===ws){state.channel.summary();state.log('closed',{responses:state.metrics.turns,interrupts:state.metrics.interrupts})}
+      if(state?.ws===ws){state.channel.summary();if(state.loopback)probeResult(state.metrics.report());state.log('closed',{responses:state.metrics.turns,interrupts:state.metrics.interrupts})}
       if(local){state.channel.close();state.call.close()}
     });
     ws.on('error',()=>ws.terminate());
