@@ -35,6 +35,7 @@ const server=createServer(async(req,res)=>{
     res.end(data);
   };
   if(['/call','/browser-token','/voice-sdk.js'].includes(req.url))return browser(req,res,end,host);
+  if(['/qa.html','/qa0.js','/qa1.js','/qa2.js'].includes(req.url))return end(200,readFileSync(new URL('.'+req.url,import.meta.url)),req.url.endsWith('.js')?'application/javascript':'text/html');
   if(req.url==='/health')return end(200,JSON.stringify({ok:true,release:process.env.RENDER_GIT_COMMIT?.slice(0,8)||'local'}),'application/json');
   if(req.url==='/')return end(200,host?dispatchPage:page,'text/html');
   if(/^\/receipt\/SNK-[A-Z0-9]{6}$/.test(req.url)){

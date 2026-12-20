@@ -1,0 +1,147 @@
+<!doctype html><meta charset=utf-8><title>SnakeLine · WebRTC QA</title>
+<style>body{background:#123b32;color:white;font:18px system-ui;padding:4%}button,input{font:inherit;padding:12px}pre{white-space:pre-wrap;font:15px monospace}</style>
+<h1>SnakeLine / WebRTC QA</h1>Simulation only · synthetic voice · consumes demo credits · 105 s maximum
+<p><input id="num" type=number min=1 max=20 value=1><button id="run">Run one scenario</button><button id="stop">Stop</button></p>
+<output id="state">Idle</output><pre id="log"></pre>
+<script>const samples=[]</script><script src="/qa0.js"></script><script src="/qa1.js"></script><script src="/qa2.js"></script><script src="/voice-sdk.js"></script>
+<script>
+const $=id=>document.getElementById(id),sleep=n=>new Promise(r=>setTimeout(r,n))
+let session
+navigator.mediaDevices.getUserMedia=async()=>session.dest.stream.clone()
+$('stop').onclick=()=>session?.end('Stopped')
+window.onpagehide=$('stop').onclick
+$('run').onclick=async()=>{
+ const id=Number($('num').value)
+ if(session||!Number.isInteger(id)||id<1||id>20)return
+ const ctx=new AudioContext(),s=session={dest:ctx.createMediaStreamDestination()}
+ $('run').disabled=true
+ $('log').textContent=''
+ let start=performance.now(),elapsed=()=>Math.round(performance.now()-start),last={},n=0,crew,desk,pin,device,call,interval,watch,connected=false,peak=0,frames=0,first=0,replies=[],since=0,voice=0
+ function log(...args){$('log').textContent+=elapsed()+' '+args.join(' ')+'\n'}
+ s.end=why=>{
+ if(session!==s)return
+ session=null;clearTimeout(watch);clearInterval(interval)
+ log(why,'first',first,'frames',frames,'peak',peak.toFixed(2),'returnMs',replies.join(','))
+ $('state').textContent='Finished '+id+' '+why
+ $('run').disabled=false
+ device?.destroy();desk?.close();crew?.close();ctx.close()
+ }
+ watch=setTimeout(()=>s.end('Timeout'),105000)
+ const wait=async(fn,ms=9500)=>{
+ const limit=performance.now()+ms
+ while(session===s&&!fn()&&performance.now()<limit)await sleep(80)
+ if(session!==s)throw Error('Ended')
+ return !!fn()
+ }
+ try{
+ $('state').textContent='Starting '+id
+ await ctx.resume()
+ if(id!==2){
+ desk=new WebSocket('wss://'+location.host+'/pair')
+ desk.onmessage=({data})=>{
+ const m=JSON.parse(data)
+ if(m.type==='pin')pin=m.pin
+ if(m.type==='paired'){
+ log('paired')
+ if([16,17,18,20].includes(id)){
+ crew=new WebSocket('wss://'+location.host+'/responder')
+ crew.onopen=()=>crew.send(m.invite)
+ crew.onmessage=e=>{if(JSON.parse(e.data).type==='refused')log('refused')}
+ }
+ }
+ if(m.type==='interrupt')log('interrupt')
+ if(m.type==='state'){
+ last=m;n++
+ log(m.stage,m.source,m.ms,m.decision,m.evidence,m.priority,m.place,m.catcher,m.eta,m.receipt,m.revoked)
+ for(const path of [m.receipt,m.revoked])if(path&&/^\/receipt\/SNK-[A-Z0-9]{6}$/.test(path))
+ fetch(path,{headers:{Accept:'application/json'}}).then(r=>r.json()).then(j=>log(path,j.state,j.eta)).catch(()=>log('lookup failed'))
+ }
+ }
+ if(!await wait(()=>pin))return s.end('No pairing code')
+ }
+ const r=await fetch('/browser-token',{headers:{'X-SnakeLine':'web'}})
+ if(!r.ok)return s.end('HTTP '+r.status)
+ const jwt=await r.json()
+ if(session!==s)return
+ device=new Twilio.Device(jwt.token)
+ const fail=e=>s.end('SDK '+(Number(e.code)||0))
+ device.on('error',fail)
+ call=await device.connect()
+ if(session!==s)return call.disconnect()
+ call.on('error',fail)
+ call.on('disconnect',()=>s.end('Disconnected'))
+ call.on('accept',()=>connected=true)
+ if(!await wait(()=>connected,15000))return s.end('Not connected')
+ start=performance.now()
+ $('state').textContent='Connected '+id
+ log('WebRTC',id,new Date().toISOString())
+ const a=ctx.createAnalyser(),buf=new Float32Array(a.fftSize)
+ let source
+ interval=setInterval(()=>{
+ if(!source&&call.getRemoteStream()){source=ctx.createMediaStreamSource(call.getRemoteStream());source.connect(a)}
+ a.getFloatTimeDomainData(buf)
+ const level=Math.max(...buf.map(Math.abs))
+ peak=Math.max(peak,level)
+ if(level>.012){
+ frames++;voice=elapsed()
+ if(!first)first=voice
+ if(since&&voice>since){replies.push(voice-since);since=0}
+ }
+ },50)
+ if(pin){await sleep(1100);if(session===s)call.sendDigits(pin)}
+ async function speak(i,early=false){
+ const audio=await ctx.decodeAudioData(Uint8Array.from(atob(samples[i]),x=>x.charCodeAt(0)).buffer)
+ if(!early)await wait(()=>voice&&elapsed()-voice>650,9700)
+ if(session!==s)throw Error('Ended')
+ const before=n,src=ctx.createBufferSource()
+ src.buffer=audio;src.connect(s.dest)
+ log('say',i)
+ src.start()
+ await sleep(audio.duration*1000)
+ since=elapsed()
+ if(id===2){await wait(()=>voice>since&&since!==0||!since,8500);await sleep(1000);return}
+ if(!await wait(()=>n>before,8500))log('no new state')
+ await sleep(1050)
+ }
+ const act=async(action,eta)=>{
+ let before=n
+ log(action,eta)
+ crew.send(JSON.stringify({action,receipt:last.receipt,eta}))
+ await wait(()=>n>before,3000)
+ await sleep(1250)
+ }
+ if(id===19){await wait(()=>first,4000);await speak(25,true);await sleep(12500);return s.end('Complete')}
+ if(id===2){for(const i of [0,1,2,6,4])await speak(i);await sleep(8500);return s.end('Unpaired')}
+ await wait(()=>first,6500)
+ await speak(({3:7,4:8,11:29,12:29,13:29,14:29,15:29,16:29,17:29,18:30,20:29})[id]??0)
+ if(last.stage==='screen')await speak(28)
+ if(last.stage!=='distance')return s.end('Screen incomplete')
+ await speak(id===4?9:1)
+ if(id===4)return s.end('Check distance')
+ if(last.stage==='observe'){
+ if(id===5||id===6){await speak(id===5?10:11);await sleep(2800);return s.end('Check block')}
+ await speak(id===7?12:2)
+ }
+ if(last.stage==='location')await speak(id===9?14:id===18?24:id===3?6:3)
+ if(id===9||id===10){if(id===10)await speak(15);await speak(4);return s.end('Check location')}
+ if(id===8)await speak(13,true)
+ const confirm=async()=>{
+ if(last.stage==='confirm')await speak(4)
+ if(last.stage==='confirm'&&last.source==='fallback')await speak(27)
+ }
+ await confirm()
+ if(last.stage!=='done')return s.end('No receipt')
+ if(id===1)await speak(5)
+ if(id===11)await speak(16)
+ if(id===12){await speak(17);await speak(4)}
+ if(id===13){await speak(18);await speak(19)}
+ if(id===14){await speak(20);await speak(4)}
+ if(id===15){await speak(21);await speak(4);await speak(22)}
+ if(id===16){await act('accept');await act('eta',42);await speak(23)}
+ if(id===17||id===18){await act('decline');if(id===17)await confirm()}
+ if(id===20){await act('accept');await speak(26,true);await act('eta',42);await speak(4,true)}
+ await sleep(3500)
+ s.end('Complete')
+ }catch(e){s.end('Error '+e.name)}
+}
+</script>
