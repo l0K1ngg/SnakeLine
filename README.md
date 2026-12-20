@@ -1,36 +1,32 @@
-# SnakeLine • When the call changes
+# SnakeLine
+**What if the most important thing a voice agent can do is cancel its own work?**
 
-English-language Australian snake incident rehearsal. This is a simulation with a fictional roster and address. No human responder, ambulance, SMS or real booking. Never use for actual emergencies. In Australia call 000.
+[Dispatch desk](https://snakeline.onrender.com/) · Twilio Voice AI Hackathon · Track 1 · MIT
 
-## Local review
+Australian snake sighting simulation. No real responder or ambulance is contacted. For an emergency in Australia call 000. This prototype is unsuitable for real incidents. Use fictional details only.
 
-Open SnakeLine.html directly. Select Play call for device-only TTS with local English voices, or click Next caller line five times, check the simulated reference, then Report a bite and Retry booking. Offline receipts live only in the open page. The displayed time measures application logic only.
+## Try it in a minute
 
-Node 24: npm ci, npm test, npm start. Visit http://127.0.0.1:3000. Regenerate the standalone exercise with node demo/offline.mjs after editing the call flow. This page uses the same Call and SnakeEngine code with a small in-memory adapter. Local practice never invokes Vertex. The older simulation scripts are engine examples only.
+1. Open the desk. A free Render instance may need time to wake up. Choose **Start guided drill** for a local exercise, or **Get pairing code** before calling **+1 239 510 8530** (US, charges may apply). Key in the six digits during the greeting. Pairing is optional. Trial account restrictions can affect calling.
+2. Say “No one was bitten. It’s in my kitchen.” Confirm you are safely away. Ask “Can I get closer for a photo?” Notice the observation step stays open.
+3. Say “It was brown, about a metre long.” Say “Carlton”, then interrupt with “Sorry, I meant Preston.” Confirm the fictional address only after the new match is read back.
+4. Follow the paired receipt or enter the spoken SNK reference. Ask to repeat it if needed. No SMS is required.
+5. In the same simulated session say “She can’t breathe.” The lock overrides ordinary intake and cancels the reference. A phone receipt page polls for cancellation for five minutes. Refresh later to check again.
 
-## Phone integration under development
+The local drill runs in the page with the same Call, safety and engine modules, an isolated roster and local references. It uses neither a microphone nor paid services. Open src/dispatch.html directly for a disconnected demo. A local interruption exercises the application event handler only. It cannot establish PSTN latency or acoustic barge-in.
 
-PUBLIC_HOST is the bare HTTPS hostname. Set TWILIO_AUTH_TOKEN, LLM_PROVIDER=vertex and VERTEX_SA_JSON via the host secret manager. VERTEX_REGION=global and VERTEX_MODEL=google/gemini-4-neon are expected. Leave VERTEX_REASONING_EFFORT unset unless validated for this model. Configure POST /voice and allow WSS /ws. Public mode disables practice. GET /health does not itself prevent idle suspension. SQLite requires durable storage for receipts across restarts.
+## Architecture
 
-The call controller screens raw prompts, invalidates interrupted turns and selects only approved speech. Vertex can flag danger, distress or context during initial intake. A timeout falls back to rules. No caller number or real street address is needed. The current emergency latch cancels a simulated receipt during the same call. It does not contact emergency services.
+Twilio Voice POST /voice → signed ConversationRelay /ws → Call → SnakeEngine → SQLite. A separate /pair WebSocket accepts a one-use association from phone DTMF. The browser sees allowlisted decision fields, without raw speech, phone number or Twilio IDs. The map is illustrative. All people, availability, addresses and travel times are fictional.
 
-## Release gates
+- Short answers bypass inference during screening. Complex turns use Vertex on the global endpoint for structured interpretation. Only code chooses speech, locks, matches and writes. Model output cannot supply spoken instructions. Safety screening uses English heuristics and can miss or misinterpret speech.
+- An interruption aborts inference and invalidates the pending turn. Urgent partial transcripts can lock a session before a final result. Confirmation timeout requires an explicit rules-only retry. The optional VERTEX_REASONING_EFFORT setting should only be used with a supported model.
+- One process owns two-minute resource holds. When a local qualified unit is busy, same-metro backup requires a new confirmation. The simulator adds 20 minutes to backup ETAs. Emergency cancellation releases the hold. A new deployment may clear all state.
+- Twilio and Vertex process call content. The app logs random session traces, events and server decision time, which excludes transcription, playback and phone network delay. Use no personal information. Receipt references are short and public to anyone with the reference.
+- Safety reference for review: [Healthdirect Australia](https://www.healthdirect.gov.au/snake-bites). No clinical validation or species identification is offered.
 
-Not clinically validated. English recognition errors, negation, indirect reports, interrupted confirmations, emergency playback and false matches require further adversarial and real telephone testing. Confirm Twilio signatures, permissions, available credits, endpoint latency and durable storage before public release. No live trial or production deployment is implied.
+## Run
 
-First aid reference: https://www.healthdirect.gov.au/accidents-and-injuries/bites-and-stings/snake-bites
+Use Node 24 and npm ci. Run npm run build:offline after changing the engine or demo/console.html, then npm test. npm start without PUBLIC_HOST starts the loopback practice page. For the combined phone desk configure PUBLIC_HOST as the bare HTTPS hostname, TWILIO_AUTH_TOKEN privately, LLM_PROVIDER=vertex, VERTEX_MODEL=google/gemini-4-neon and either VERTEX_SA_JSON as a secret environment variable or VERTEX_SA_PATH as a private secret file. Never include credentials in the repository. Set the number's Voice webhook to POST https://your-host/voice. Check /health for the deployed revision. Health checks do not guarantee continuous uptime.
 
-
-## Operator notes
-
-Render Blueprint uses a single free web service. Set PUBLIC_HOST to the assigned hostname without scheme or path. Do not publish with trial-only access, payment requirements or unverified balances. No synthetic anti-idle job is enabled. The free service may sleep and receipts may expire on restart. Never copy service credentials into a repository or a visible demo window.
-
-Phone traces contain a random session key, elapsed time, response source and stage only. Logic time is not end-to-end latency. Measure audible response against the caller audio, and reconcile with provider call records. The Australian TTS/STT pair and interruption tuning are proposed settings awaiting a live call.
-
-## Demo cut plan (target 145 seconds)
-
-- 0-8 s: Burn in "AI-simulated caller. Fictional address and dispatch network. No real rescue." Show the live phone client.
-- 8-70 s: Call the number. Screen, establish distance, report a brown snake in the kitchen, request a closer photo, give Carlton, correct to Preston, confirm the fictional address.
-- 70-95 s: Enter the spoken reference in a second window. Show the original receipt. Ask for the reference again.
-- 95-120 s: Interrupt the repeat with "Wait, my daughter was just bitten." Show the actual audio cut and the emergency response. Refresh the same receipt.
-- 120-145 s: Show the locked state and anonymised trace, test results, public repository and judge number. Burn English captions from the recorded call. Never substitute the offline exercise for the phone recording.
+The demo uses no outbound dialler or SMS. Twilio and Vertex usage may incur charges. Confirm available credits and account limits before making calls. Enable ConversationRelay in the Twilio account. For a real test, record time from speech end to first audible reply, interruption outcome, call duration, reference, receipt cancellation and billing separately from the application logs.

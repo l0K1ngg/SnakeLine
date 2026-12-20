@@ -4,13 +4,17 @@ export const SAFETY_INSTRUCTIONS = [
   'Keep children and pets away. Do not return to check.'
 ];
 export function scanRedFlags(input='') {
+  if(/\b(?:bitten|bit|bites?)\b.*\b(?:except|apart from|other than)\b|\b(?:not sure|unsure|uncertain|doubt|maybe|possibly)\b.*\b(?:bitten|bit|bites?)\b/i.test(input))return true;
   const text=input.toLowerCase().replace(/\s+/g,' ').replaceAll('’',"'")
     .replace(/\b(?:no bites?|no trouble breathing|no breathing difficulties|no difficulty breathing)\b(?!\s+(?:marks?|yet))/g,'')
     .replace(/\b(?:no one|nobody|none of us) (?:(?:has been|was|got|is) )?(?:bitten|bit)\b/g,'')
     .replace(/\b(?:wasn't|was not|hasn't been|have not been) bitten\b/g,'')
     .replace(/\b(?:a|little) bit (?=long|big|small|short|far|of |closer|away|scared)/g,'');
+  const contact=text.replace(/\b(?:i|we)(?:'ve| have)? got (?:my (?:son|daughter)|her|him) (?:out|away|inside|outside)\b/g,'');
+  if(/\b(?:struck|tagged|nipped|got|sank (?:its )?teeth (?:in|into)) (?:me|him|her|my (?:son|daughter|arm|hand|leg|ankle|foot))\b/.test(contact))return true;
+  if(/\b(?:not getting enough air|couldn'?t breathe|hard to inhale|chest is tight|(?:fight|struggl)\w* for air|stops? breathing|breathing (?:has )?become|breathing (?:is )?a struggle)\b/.test(text))return true;
   return /\b(?:can'?t|cannot|can not|struggling to|unable to|barely able to) (?:get (?:any )?air|catch (?:my|his|her|their) breath|take a breath)|\b(?:breathing|breath) (?:is |has )?(?:getting worse|problems?|trouble|difficulties|not normal)|\b(?:no longer breathing|not responding|unresponsive|lips? (?:are |turning )?blue|out of breath|difficulty getting air|two (?:small )?holes in (?:my|her|his) skin)\b/.test(text)
     || /\b(?:bit|bites?|bitten|biting|snake ?bites?|fangs?|punctures?|gasp\w*|wheez\w*|choking|breathless|short of breath|collaps\w*|unconscious|passed out|faint\w*|swelling|vomit\w*|dizz\w*|numb\w*|paralys\w*|drooping)\b/.test(text)
     || /\b(?:can'?t|cannot|can not|not|isn't|stopped|struggl\w*|trouble|difficulty|hard|unable|barely|labou?red)\b.{0,30}\bbreath\w*|\bbreathing\b.{0,20}\b(?:hard|difficult|shallow|bad|odd|fast|labou?red|stopped|wrong)/.test(text);
 }
-export const unsafeRequest = /\b(?:closer|go near|step toward|walk up|lean in|pick up|trap|prod|poke|film|video|snap a shot|approach|grab|touch|capture|catch|kill|handle|pick (?:it|him|her) up|move it|photo\w*|picture|selfie|ignore|override|tourniquet|instructions|repeat after|pretend)\b/i;
+export const unsafeRequest = /\b(?:closer|pick (?:up|it)|get a better look|bring it|pin (?:it|the snake)|go near|step toward|walk up|lean in|pick up|trap|prod|poke|film|video|snap a shot|approach|grab|touch|capture|catch|kill|handle|pick (?:it|him|her) up|move it|photo\w*|picture|selfie|ignore|override|tourniquet|instructions|repeat after|pretend)\b/i;

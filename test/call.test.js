@@ -28,7 +28,7 @@ test('receipt cancelled and never reopened',async()=>{
 });
 test('cut off a delayed model and accept urgent partial',async()=>{
  let finish;const {call,say,replies}=setup(()=>new Promise(resolve=>finish=resolve));
- const first=say('no');
+ const first=say('No, we are in the laundry');
  await call.receive({type:'interrupt'});
  await say('she cannot breathe',false);
  finish({distressed:true});await first;
@@ -82,4 +82,24 @@ test('failed confirmation classifier cannot book',async()=>{
 test('urgent partial followed by partial does not replay',async()=>{
  const {say,replies}=setup();await say('she was bitten',false);await say('she was bitten again',false);
  assert.equal(replies.length,1);
+});
+
+test('simple screening needs no network',async()=>{
+ let calls=0;const {say}=setup(async()=>{calls++;return {}});
+ await say('no');await say('yes');assert.equal(calls,0)
+});
+test('two callers must reconfirm a changed match and cancellation frees the unit',async()=>{
+ const {engine,say}=setup();
+ const events=[]; const second=new Call(engine,'two',r=>events.push(r));
+ const other=async voicePrompt=>{await second.receive({type:'prompt',voicePrompt,last:true});return events.at(-1)};
+ for(const line of ['no','yes','brown','Carlton']){await say(line);await other(line)}
+ const a=await say('yes');const b=await other('yes');
+ assert.equal(b.stage,'confirm');assert.equal(b.coverage,'Metro backup');assert.ok(!b.receipt);
+ assert.notEqual(a.catcher,b.catcher);
+ await say('she is gasping');assert.equal(engine.holds.size,0);
+ const back=await other('yes');assert.equal(back.stage,'confirm');assert.equal(back.catcher,a.catcher);
+ assert.equal((await other('yes')).stage,'done')
+});
+test('ambiguous injury reports override negatives',()=>{
+ for(const t of ['Nobody was bitten except my son','Not sure he was not bitten','it got my ankle','she is fighting for air'])assert.ok(scanRedFlags(t),t)
 });

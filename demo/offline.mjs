@@ -36,3 +36,7 @@ const page=read('desk.html').split("if(location.hostname===")[0]
 .replace('Local rules • text rehearsal','Offline • text rehearsal')+'start();</script></html>';
 new Script(page.split('<script>')[1].split('</script>')[0]);
 writeFileSync(new URL('../SnakeLine.html',import.meta.url),page);
+const desk=readFileSync(new URL('./console.html',import.meta.url),'utf8')
+ .replace('/*CORE*/',()=>core+'\n'+adapter.split('const engine=')[0]);
+new Script(desk.split('<script>')[1].split('</script>')[0]);
+writeFileSync(new URL('../src/dispatch.html',import.meta.url),desk);

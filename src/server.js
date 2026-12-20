@@ -29,13 +29,19 @@ const server=createServer(async(req,res)=>{
     res.writeHead(status,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
     res.end(data);
   };
-  if(req.url==='/health')return end(200,'{"ok":true}','application/json');
+  if(req.url==='/health')return end(200,JSON.stringify({ok:true,release:process.env.RENDER_GIT_COMMIT?.slice(0,8)||'local'}),'application/json');
   if(req.url==='/')return end(200,host?dispatchPage:page,'text/html');
   if(/^\/receipt\/SNK-[A-Z0-9]{6}$/.test(req.url)){
     const d=engine.getReceipt(req.url.slice(9));
     if(!d)return end(404,'Reference not found or expired.');
     if(req.headers?.accept==='application/json')return end(200,JSON.stringify({state:d.state}),'application/json');
-    return end(200,'<!doctype html><meta name="viewport" content="width=device-width"><title>SnakeLine receipt</title><body style="background:#092e29;color:#efffe9;font:20px system-ui;margin:10%"><p>SNAKELINE / SIMULATION ONLY</p><h1>'+d.id+'</h1><h2>'+(d.state==='cancelled'?'Cancelled · Emergency override':d.catcher_name+' · '+d.eta_min+' min simulated ETA')+'</h2><p>No real responder has been sent. In an Australian emergency call 000.</p><a style="color:#c9fb76" href="/">Return to SnakeLine</a>'+(d.state==='cancelled'?'':'<script>let checks=0;const timer=setInterval(async()=>{if(++checks>100)clearInterval(timer);try{const res=await fetch(location.href,{headers:{Accept:"application/json"}});if(res.ok&&(await res.json()).state==="cancelled")location.reload()}catch{}},3000)</script>'),'text/html');
+    const cancelled=d.state==='cancelled';
+    const card=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>SnakeLine · Simulation receipt</title>
+    <style>body{background:#113e35;color:#153f36;font:17px/1.5 system-ui;margin:7vh auto;padding:18px;max-width:470px}main{background:#fffdf5;border-radius:22px;padding:8%}small{font:bold 13px monospace;letter-spacing:2px}h1{font:clamp(30px,8vw,50px) monospace;margin:24px 0;padding:18px 0;border-block:2px dashed #b7cbbc}b{color:${cancelled?'#982e16':'#154939'}}a{display:block;background:#cff584;padding:12px;text-align:center;text-decoration:none;color:inherit;border-radius:12px}</style>
+    <main><small>SNAKELINE / SIMULATION ONLY</small><h1>${d.id}</h1><b>${cancelled?'Cancelled · Emergency override':'Simulated match · '+d.catcher_name}</b>
+    ${cancelled?'':'<p>Estimated travel time · '+d.eta_min+' minutes<br>Fictional roster and address</p>'}
+    <p>No real responder has been sent. In an Australian emergency call 000.</p><a href="/">Return to SnakeLine</a></main>`;
+    return end(200,card+(d.state==='cancelled'?'':'<script>let checks=0;const timer=setInterval(async()=>{if(++checks>100)clearInterval(timer);try{const res=await fetch(location.href,{headers:{Accept:"application/json"}});if(res.ok&&(await res.json()).state==="cancelled")location.reload()}catch{}},3000)</script>'),'text/html');
   }
   if(req.url==='/voice'&&req.method==='POST'){
     let raw='';

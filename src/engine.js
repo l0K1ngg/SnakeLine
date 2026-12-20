@@ -30,6 +30,7 @@ const norm = (s) => String(s || '').toLowerCase();
 export class SnakeEngine {
   constructor(db) {
     this.db = db;
+    this.holds = new Map(); // Simulated 2-minute resource reservations on this single worker.
     this.sessions = new Map(); // sessionId -> {state, assessment, suburb}
   }
 
@@ -50,6 +51,7 @@ export class SnakeEngine {
     const redFlag = s.state === "emergency" || features.bitten || features.breathing_difficulty ||
       features.child_bitten || scanRedFlags(features.caller_words || '');
     if (redFlag) {
+      if (s.dispatch && this.holds.get(s.catcher.id)?.owner === sessionId) this.holds.delete(s.catcher.id);
       if (s.dispatch) this.db.prepare("UPDATE dispatches SET state='cancelled' WHERE id=?").run(s.dispatch.dispatch_id);
       s.state = 'emergency';
       return { status: 'emergency', risk_level: 'emergency', must_say: EMERGENCY_SCRIPT,
@@ -83,20 +85,18 @@ export class SnakeEngine {
     const all = this.db.prepare('SELECT * FROM catchers').all();
     const matched = all.filter((c) => q && c.suburbs.split(/ (?!(?:hill|cook|crossing)\b)/).includes(q));
     if (!matched.length) return {error:'Outside demo coverage'};
-    let pool = matched;
-    // High risk: only catchers licensed for venomous species; if the local
-    // pool has none, fall back to the whole licensed network.
-    {
-      const licensed = pool.filter((c) => c.venomous);
-      pool = licensed.length ? licensed : all.filter((c) => c.venomous && c.region.split('-')[0] === matched[0].region.split('-')[0]);
-      if (!pool.length) return {error:'No qualified catcher'};
-    }
-    pool = [...pool].sort((a, b) => a.eta_min - b.eta_min);
-    const c = pool[0];
+    const eligible = c => c.venomous && !(this.holds.get(c.id)?.until > Date.now());
+    const local = matched.filter(eligible);
+    const metro = matched[0].region.split('-')[0];
+    const pool = local.length ? local : all.filter(c => eligible(c) && c.region.split('-')[0] === metro);
+    if (!pool.length) return {error:'No available qualified match'};
+    const chosen = pool.sort((a,b)=>a.eta_min-b.eta_min)[0];
+    const c = {...chosen,eta_min:chosen.eta_min+(local.length?0:20)};
+    s.coverage=local.length?'Local roster':'Metro backup';
     s.suburb = suburb; s.catcher = c;
     return { status: 'catcher_found', catcher_name: c.name, region: c.region,
       eta_min: c.eta_min, licensed_venomous: !!c.venomous,
-      matched_suburb: matched.length > 0,
+      matched_suburb: !!local.length, coverage:s.coverage,
       next_step: 'Confirm the address with the caller, then call create_dispatch.' };
   }
 
@@ -105,13 +105,16 @@ export class SnakeEngine {
     if (s.state === 'emergency') return { status: 'emergency', must_say: EMERGENCY_SCRIPT };
     if (!s.catcher) return { error: 'No catcher selected — call find_catcher first.' };
     if (s.state === 'dispatched' && s.dispatch) return s.dispatch; // idempotent
-    const id = 'SNK-' + crypto.randomUUID().slice(0,6).toUpperCase();
+    if(this.holds.get(s.catcher.id)?.until>Date.now())return {error:'Responder unavailable'};
+    let id;
+    do id='SNK-'+crypto.randomUUID().slice(0,6).toUpperCase();while(this.getReceipt(id));
     this.db.prepare(`INSERT INTO dispatches
       (id,session_id,caller_phone,suburb,risk_level,suspected,catcher_id,catcher_name,eta_min,state,created_at)
       VALUES (?,?,?,?,?,?,?,?,?,?,?)`)
-      .run(id, sessionId, callerPhone, s.suburb || '', s.assessment.level,
+      .run(id, sessionId, '', s.suburb || '', s.assessment.level,
         s.assessment.suspected, s.catcher.id, s.catcher.name, s.catcher.eta_min,
         'dispatched', Date.now());
+    this.holds.set(s.catcher.id,{owner:sessionId,until:Date.now()+120000});
     s.state = 'dispatched';
     s.dispatch = {
       status: 'dispatched', dispatch_id: id, catcher_name: s.catcher.name,

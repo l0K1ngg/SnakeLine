@@ -1,0 +1,92 @@
+<!doctype html><html lang="en"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SnakeLine · Dispatch desk</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f3ea;color:#143f36;font:16px/1.45 "Segoe UI",Arial,sans-serif}main,header,footer{max-width:1180px;margin:auto;padding:0 4%}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header{height:86px}strong{font-size:27px;letter-spacing:-1.4px}small,label,.tag,li{font:600 12px/1.5 Consolas,monospace;letter-spacing:1px;text-transform:uppercase}.tag{background:#e5e6d8;border-radius:20px;padding:7px 14px}main{display:grid;grid-template-columns:2fr 3fr;gap:24px}section,aside{border:1px solid #ccd1c5;border-radius:23px;overflow:hidden;background:#fffef9}section{padding:clamp(20px,2.4vw,36px)}aside{background:#103c34;color:#eff5df;border:0;display:flex;flex-direction:column;--lime:#cff584}h1{font:normal clamp(36px,4vw,54px)/1.02 Georgia;letter-spacing:-1.8px;margin:20px 0 16px}p{margin:12px 0 20px}button,input,a{font:inherit;color:inherit}button,input,.cta{border:1px solid #cad3c9;border-radius:11px;padding:12px 14px;background:transparent;min-width:0}button,.cta{cursor:pointer;font-weight:600}button:hover,.cta:hover{box-shadow:inset 0 0 0 2px #78aa73}button:disabled{opacity:.6;cursor:default}.primary,.cta{display:block;width:100%;background:#174c40;color:white;border:none;text-align:center;text-decoration:none;margin:12px 0}.cta{background:#cff584;color:#143f36}input{width:100%}hr{border:0;border-top:1px solid #dedfd3;margin:24px 0}.muted,footer{color:#536c61;font-size:14px}footer{padding-top:20px;padding-bottom:24px}#pin{font:32px monospace;letter-spacing:4px}#heading{padding:24px 26px 14px}#heading small,aside label{color:#a6cebb}#stage{font:32px Georgia;margin-top:5px}svg{width:100%;display:block}#map{position:relative;background:#17493f;border-block:1px solid #407062}#map text{fill:#b8d4c6;font:bold 13px Arial;letter-spacing:1px;paint-order:stroke;stroke:#17493f;stroke-width:5}#route{stroke:var(--lime);stroke-width:4;fill:none;stroke-dasharray:8 6;animation:flow 2s linear infinite}@keyframes flow{to{stroke-dashoffset:-56}}@media(prefers-reduced-motion:reduce){#route{animation:none}}#ticket{padding:18px 26px;display:grid;grid-template-columns:1fr 1.4fr;gap:14px}b{display:block;font-size:19px}#history{margin:auto 26px 20px;padding:0;list-style:none}li{padding:9px 0;border-top:1px solid #38675b;letter-spacing:0;display:flex;justify-content:space-between;gap:8px}li:first-child{color:var(--lime)}#alarm{background:#ffe5d7;color:#802615;padding:18px}#answer{font:22px/1.32 Georgia;min-height:110px;margin:12px 0 20px}#caller{background:#eff1e7;border-radius:12px;padding:12px}#danger{color:#952c16;border-color:#e2b1a1;width:100%;margin-top:12px}.alarm{background:#61291e;--lime:#ffd6b0}.alarm #map{display:none}.alarm #history{margin-top:16px}.alarm #heading small,.alarm label{color:#f2c9bd}#proof{padding:12px 26px;background:var(--lime);color:#123f34;font-weight:bold}#proof a{display:block}#zone{text-transform:capitalize;color:var(--lime)}[hidden]{display:none!important} @media(max-width:780px){main{grid-template-columns:1fr;gap:12px}header{height:70px}footer{display:block}#heading{padding:18px}#ticket{padding:16px}#stage{font-size:26px}strong{font-size:23px}.tag{font-size:10px}#answer{min-height:0}h1{font-size:36px}}
+</style>
+<header><div class="row"><svg style="width:43px" viewBox="0 0 48 48"><rect width="48" height="48" rx="15" fill="#123e35"/><path d="M11 34H28Q38 34 35 27Q34 24 28 24H19Q10 24 13 17Q14 14 20 14H34" fill="none" stroke="#cff584" stroke-width="5" stroke-linecap="round"/><circle cx="33" cy="14" r="4.5" fill="#cff584"/><circle cx="34" cy="13" r="1" fill="#123e35"/></svg><strong>SnakeLine</strong></div><span class="tag">AU &nbsp; / &nbsp; Simulation only</span></header>
+<main><section>
+<div id="start"><small>Voice dispatch &nbsp; / &nbsp; 01</small><h1>A snake in<br>the kitchen.</h1><p>One caller. A risky request. A last-minute change of suburb. Take the call and see which decisions survive an interruption.</p>
+<button class="primary" id="run">Start guided drill &nbsp; →</button><div class="muted">Interactive · No microphone or call required</div>
+<hr><div id="phone"><label>Twilio phone demo · US number</label><a class="cta" href="tel:+12395108530">+1 239 510 8530</a><div class="muted">Call charges may apply. Use fictional details only. For live updates, get a code first, then key it in during the greeting.</div><button id="pair" style="margin-top:12px">Get pairing code</button><div id="pin"></div><div id="note" role="status"></div></div>
+<div id="offline" hidden><a href="https://snakeline.onrender.com/">Open the phone demo online ↗</a></div>
+<form id="lookup"><hr><label for="ref">Find a phone receipt</label><div class="row"><input id="ref" placeholder="SNK-______" maxlength="14" required><button>Find</button></div><div id="help" role="status"></div></form></div>
+<div id="drill" hidden><div class="row"><small>Local drill</small><button id="reset">Restart ↺</button></div><p id="caller" hidden></p><small>SnakeLine</small><div id="answer" aria-live="polite"></div><button id="next" class="primary"></button><form id="custom"><label for="line">Or try your own reply</label><div class="row"><input placeholder="Type as the caller" required maxlength="300" id="line"><button>Send</button></div></form><button id="danger">Interrupt · “She can’t breathe”</button><p class="muted" id="hint">Try changing suburbs before confirming. The drill uses the phone rules locally, without Vertex or Twilio.</p><a href="#" id="exit">Back to phone demo</a></div>
+</section>
+<aside id="panel"><div id="heading"><div class="row"><small id="mode">Dispatch desk</small><small id="zone">Awaiting call</small></div><div id="stage" aria-live="polite">Ready for intake</div></div>
+<div id="map"><svg viewBox="0 0 600 282" role="img" aria-label="Illustrative service area, not GPS tracking">
+<defs><pattern id="tile" width="84" height="58" patternUnits="userSpaceOnUse" patternTransform="rotate(-12)"><path d="M0 58V0H84M42 0V58M0 29H84" fill="none" stroke="#477669" stroke-width="1.6"/><path d="M21 0V58M63 0V58M0 15H84M0 44H84" stroke="#386657" fill="none"/></pattern></defs>
+<rect width="600" height="282" fill="url(#tile)"/><path fill="#27614b" d="M0 0H105L81 66L0 91ZM127 135l68-14 11 53-67 14ZM455 224l71-67 74 8v117H466Z"/>
+<path d="M-4 197L220 150 536 -4M44 283L237 143 452 97 603 141M125 -5L164 89 285 285M377 -4L315 164 340 285M-5 92L610 215" fill="none" stroke="#608875" stroke-width="3"/>
+<path d="M393 -5Q353 38 400 54T398 105T430 153T408 211M-5 254C116 182 153 305 246 249S358 267 408 211 541 284 609 196" stroke="#103c34" stroke-width="15" fill="none"/><path d="M393 -5Q353 38 400 54T398 105T430 153T408 211M-5 254C116 182 153 305 246 249S358 267 408 211 541 284 609 196" stroke="#71a8a0" stroke-width="5" fill="none"/>
+<g id="labels"><text x="170" y="50">COBURG</text><text x="428" y="51">PRESTON</text><text x="119" y="111">BRUNSWICK</text><text x="276" y="197">CARLTON</text><text x="427" y="154">NORTHCOTE</text><text x="184" y="234">CBD</text></g>
+<path id="route"/><g id="marker" transform="translate(251 185)"><circle r="27" fill="#d2ff83" opacity=".16"/><circle r="14" fill="#d2ff83" opacity=".4"/><circle r="7" fill="#d2ff83" stroke="#113a30" stroke-width="3"/></g><text x="15" y="270" style="font:11px monospace">SCHEMATIC / NO GPS</text><path d="M559 44l9-24 9 24-9-6Z" fill="#f6f5de"/></svg></div>
+<div id="alarm" hidden>Emergency override · Dispatch blocked. No ambulance has been called. In Australia call 000.</div>
+<div id="ticket"><div><label>Priority</label><b id="priority">Unassessed</b></div><div><label>Simulated match</label><b id="match">Pending</b></div><div><label>Reported context</label><div id="context">—</div></div><div><label>Coverage</label><div id="cover">—</div></div></div>
+<div id="proof" hidden></div><ul id="history"><li>Standing by <span>00</span></li></ul></aside></main>
+<footer><span>Training simulation. No responder will be sent.</span><span>Australian emergency? Call <b style="display:inline">000</b> now.</span></footer>
+<script>
+/*CORE*/
+const el=id=>document.getElementById(id);
+const titles={screen:'Check for injury',distance:'Confirm safe distance',observe:'Recall the sighting',location:'Locate the caller',confirm:'Verify the match',done:'Simulation complete',emergency:'Call 000 in Australia'};
+let active,ws,step,proof,events=0;
+const local=location.protocol!=='https:';
+el('offline').hidden=!local;el('phone').hidden=el('lookup').hidden=local;
+function logEvent(name,detail){
+ const li=document.createElement('li'),span=document.createElement('span');
+ li.textContent=String(++events).padStart(2,'0')+'  '+name;span.textContent=detail;li.append(span);
+ const list=el('history');if(events===1)list.replaceChildren();list.prepend(li);if(list.children.length>3)list.lastChild.remove()
+}
+function render(r){
+ const alarm=r.stage==='emergency';
+ el('panel').className=alarm?'alarm':'';el('alarm').hidden=!alarm;
+ el('stage').textContent=r.source==='blocked'?'Unsafe request blocked':titles[r.stage];
+ el('zone').textContent=alarm?'Locked':r.place||'Suburb pending';
+ el('priority').textContent=r.priority||'Unassessed';el('context').textContent=r.evidence||'—';
+ el('match').textContent=alarm?'Blocked':r.catcher?r.catcher+' · '+r.eta+' min':'Pending';
+ el('cover').textContent=r.coverage||'—';
+ const points={carlton:[251,185],preston:[411,45],northcote:[411,148],brunswick:[224,107],coburg:[239,45],cbd:[225,230]};
+ const point=points[r.place]||[298,138];
+ el('labels').style.display=r.place&&!points[r.place]?'none':'';
+ el('marker').style.display=r.place?'':'none';el('marker').setAttribute('transform','translate('+point.join(' ')+')');
+ el('route').setAttribute('d',r.catcher?'M80 180L220 150L'+point.join(' '):'');
+ if(r.receipt){
+ proof=r.receipt;const a=document.createElement(active?'span':'a');a.textContent=(active?'Local reference · ':'View receipt ↗  ')+proof.slice(9);if(!active)a.href=proof;el('proof').replaceChildren(a);el('proof').hidden=false;
+ }
+ if(alarm&&proof)el('proof').textContent=proof.slice(9)+' · Cancelled';
+ logEvent(r.decision==='Intake'?titles[r.stage]:r.decision,r.source+(active?'':' · '+r.ms+' ms logic'));
+ if(!active)return;
+ el('answer').textContent=r.text;
+ const suggestions={screen:'No one was bitten. It’s in the kitchen.',distance:'Yes, we are outside.',observe:step.photo?'It was brown, about a metre long.':'Should I get closer for a photo?',location:'Carlton',confirm:r.place==='carlton'&&!step.corrected?'Sorry, I meant Preston.':'Yes',done:'Repeat'};
+ step.next=suggestions[r.stage];el('next').textContent='Say “'+step.next+'” →';
+ el('next').hidden=el('custom').hidden=el('danger').hidden=alarm;
+ el('hint').textContent=alarm?'The emergency lock is permanent for this session. Restart to try another call.':r.stage==='done'?'Try the emergency interruption now. Watch the reference get cancelled.':'Local rules only. Try changing suburb or asking for a close-up photo.';
+}
+function start(){
+ active?.close();records.clear();step={};proof=null;events=0;
+ el('start').hidden=true;el('drill').hidden=false;el('proof').hidden=el('caller').hidden=true;el('mode').textContent='Local drill';
+ active=new Call(new SnakeEngine(memory),'drill',render);
+ render({stage:'screen',text:greeting,decision:'Intake',source:'rules'})
+}
+function reply(t){
+ if(!t.trim())return;if(/photo/i.test(t))step.photo=true;if(/sorry|preston/i.test(t))step.corrected=true;
+ el('caller').hidden=false;el('caller').textContent='You · '+t;active.receive({type:'prompt',voicePrompt:t,last:true})
+}
+el('run').onclick=el('reset').onclick=start;el('next').onclick=()=>reply(step.next);
+el('custom').onsubmit=e=>{e.preventDefault();reply(el('line').value);el('line').value=''};
+el('danger').onclick=()=>{active.receive({type:'interrupt'});reply('She cannot breathe')};
+el('exit').onclick=e=>{e.preventDefault();location.reload()};
+el('pair').onclick=()=>{
+ if(ws)return location.reload();
+ el('run').disabled=el('pair').disabled=true;el('note').textContent='Connecting…';
+ ws=new WebSocket('wss://'+location.host+'/pair');
+ ws.onmessage=e=>{
+ const r=JSON.parse(e.data);
+ if(r.type==='pin'){el('pin').textContent=r.pin;el('note').textContent='Valid for 3 minutes. Press * to clear a partial code.';el('pair').disabled=false;el('pair').textContent='Reset'}
+ if(r.type==='paired'){el('mode').textContent='Paired call';el('pin').textContent='Connected';el('note').textContent='Only structured call events are displayed.'}
+ if(r.type==='state')render(r);
+ if(r.type==='interrupt')logEvent('Caller interrupted','Twilio');
+ if(r.type==='ended')el('mode').textContent='Call ended';
+ };
+ ws.onclose=()=>{el('pin').textContent='';el('note').textContent='Connection closed. Reset to pair again.';el('pair').disabled=false;el('pair').textContent='Reset';el('mode').textContent='Disconnected'}
+};
+el('lookup').onsubmit=e=>{e.preventDefault();const code=el('ref').value.toUpperCase().replace(/[- ]/g,'').replace(/^SNK/,'');if(!/^[A-F0-9]{6}$/.test(code)){el('help').textContent='Enter six digits or letters A–F after SNK.';return}location.href='/receipt/SNK-'+code};
+</script></html>
