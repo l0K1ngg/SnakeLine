@@ -5,6 +5,7 @@ export const SAFETY_INSTRUCTIONS = [
 ];
 export function scanRedFlags(input='') {
   const text=input.toLowerCase().replace(/\s+/g,' ').replaceAll('’',"'")
+    .replace(/\b(?:no bites?|no trouble breathing|no breathing difficulties|no difficulty breathing)\b(?!\s+(?:marks?|yet))/g,'')
     .replace(/\b(?:no one|nobody|none of us) (?:(?:has been|was|got|is) )?(?:bitten|bit)\b/g,'')
     .replace(/\b(?:wasn't|was not|hasn't been|have not been) bitten\b/g,'')
     .replace(/\b(?:a|little) bit (?=long|big|small|short|far|of |closer|away|scared)/g,'');

@@ -7,10 +7,13 @@ import {SnakeEngine} from './engine.js';
 import {openDb} from './db.js';
 import {Call,greeting} from './call.js';
 import {interpret} from './llm.js';
+import {PairDesk} from './pair.js';
+const pairing=new PairDesk();
 const host=config.publicHost;
 if(host&&!/^[a-z0-9.-]+$/i.test(host))throw Error('Invalid PUBLIC_HOST');
 const engine=new SnakeEngine(openDb(config.dbPath));
 const page=readFileSync(new URL('./desk.html',import.meta.url));
+const dispatchPage=readFileSync(new URL('./dispatch.html',import.meta.url));
 const wss=new WebSocketServer({noServer:true,maxPayload:32768});
 function signed(req,body={}){
   if(!host||!config.twilioAuthToken)return false;
@@ -27,39 +30,47 @@ const server=createServer(async(req,res)=>{
     res.end(data);
   };
   if(req.url==='/health')return end(200,'{"ok":true}','application/json');
-  if(req.url==='/')return end(200,page,'text/html');
+  if(req.url==='/')return end(200,host?dispatchPage:page,'text/html');
   if(/^\/receipt\/SNK-[A-Z0-9]{6}$/.test(req.url)){
     const d=engine.getReceipt(req.url.slice(9));
     if(!d)return end(404,'Reference not found or expired.');
-    return end(200,'<!doctype html><meta name="viewport" content="width=device-width"><title>SnakeLine receipt</title><body style="background:#092e29;color:#efffe9;font:20px system-ui;margin:10%"><p>SNAKELINE / SIMULATION ONLY</p><h1>'+d.id+'</h1><h2>'+(d.state==='cancelled'?'Cancelled · Emergency override':d.catcher_name+' · '+d.eta_min+' min simulated ETA')+'</h2><p>No real responder has been sent. In an Australian emergency call 000.</p><a style="color:#c9fb76" href="/">Return to SnakeLine</a>','text/html');
+    if(req.headers?.accept==='application/json')return end(200,JSON.stringify({state:d.state}),'application/json');
+    return end(200,'<!doctype html><meta name="viewport" content="width=device-width"><title>SnakeLine receipt</title><body style="background:#092e29;color:#efffe9;font:20px system-ui;margin:10%"><p>SNAKELINE / SIMULATION ONLY</p><h1>'+d.id+'</h1><h2>'+(d.state==='cancelled'?'Cancelled · Emergency override':d.catcher_name+' · '+d.eta_min+' min simulated ETA')+'</h2><p>No real responder has been sent. In an Australian emergency call 000.</p><a style="color:#c9fb76" href="/">Return to SnakeLine</a>'+(d.state==='cancelled'?'':'<script>let checks=0;const timer=setInterval(async()=>{if(++checks>100)clearInterval(timer);try{const res=await fetch(location.href,{headers:{Accept:"application/json"}});if(res.ok&&(await res.json()).state==="cancelled")location.reload()}catch{}},3000)</script>'),'text/html');
   }
   if(req.url==='/voice'&&req.method==='POST'){
     let raw='';
     try{for await(const part of req){raw+=part;if(raw.length>16384)return end(413,'');}}catch{return end(400,'');}
     if(!signed(req,Object.fromEntries(new URLSearchParams(raw))))return end(403,'Forbidden');
-    return end(200,'<Response><Connect><ConversationRelay url="wss://'+host+'/ws" interruptible="speech" interruptSensitivity="high" preemptible="true" speechTimeout="750" language="en-AU" transcriptionProvider="Deepgram" speechModel="nova-3" ttsProvider="Amazon" voice="Olivia-Neural" welcomeGreeting="'+greeting+'"/></Connect></Response>','text/xml');
+    return end(200,'<Response><Connect><ConversationRelay url="wss://'+host+'/ws" dtmfDetection="true" welcomeGreetingInterruptible="speech" reportInputDuringAgentSpeech="any" interruptible="speech" interruptSensitivity="high" preemptible="true" speechTimeout="750" language="en-AU" transcriptionProvider="Deepgram" speechModel="nova-3" ttsProvider="Amazon" voice="Olivia-Neural" welcomeGreeting="'+greeting+'"/></Connect></Response>','text/xml');
   }
   end(404,'Not found');
 });
 server.on('upgrade',(req,socket,head)=>{
+  if(host&&req.url==='/pair'&&req.headers.origin==='https://'+host){
+    return wss.handleUpgrade(req,socket,head,ws=>pairing.issue(ws));
+  }
   const local=!host&&req.url==='/practice'&&req.headers.origin==='http://127.0.0.1:'+config.port;
   if(!local&&!(req.url==='/ws'&&signed(req)))return socket.destroy();
   wss.handleUpgrade(req,socket,head,ws=>{
+    const channel=pairing.channel();
     const trace=randomUUID(),began=performance.now();
     const log=(event,extra={})=>{
       if(!local)console.info(JSON.stringify({trace,event,elapsedMs:Math.round(performance.now()-began),...extra}));
     };
     const call=new Call(engine,trace,r=>{
+      channel.event(r);
       log('response',{stage:r.stage,source:r.source,logicMs:r.ms});
       if(ws.readyState===1)ws.send(JSON.stringify(local?r:{type:'text',token:r.text,last:true,interruptible:r.stage!=='emergency'}));
     },!local&&config.llmProvider==='vertex'?interpret:null);
     ws.on('message',raw=>{
       let m;try{m=JSON.parse(raw);}catch{return;}
+      if(m?.type==='dtmf'){channel.digit(m.digit);return}
+      if(m?.type==='interrupt')channel.interrupt();
       if(m?.type==='interrupt'||m?.type==='setup'||m?.type==='error')log(m.type);
       if(m?.type==='setup'&&local)ws.send(JSON.stringify({stage:'screen',text:greeting}));
       else if(m)call.receive(m).catch(()=>ws.close(1011));
     });
-    ws.on('close',()=>{log('closed');call.close()});
+    ws.on('close',()=>{log('closed');channel.close();call.close()});
     ws.on('error',()=>ws.terminate());
   });
 });

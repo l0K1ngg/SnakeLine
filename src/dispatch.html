@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SnakeLine | Live dispatch simulation</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#efefe6;color:#132f29;font:16px/1.5 system-ui,sans-serif}main{max-width:1160px;margin:auto;padding:24px 4%}header,nav,.row,form,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}header{padding-bottom:18px;border-bottom:1px solid #b9c8ba}strong{font-size:24px;letter-spacing:-1px}small,time,.tag{font:600 11px/1.45 ui-monospace,monospace;letter-spacing:1.25px;text-transform:uppercase}.tag{border:1px solid #afbcaf;padding:7px 12px;border-radius:50px}h1{font:normal clamp(36px,4.5vw,62px)/1 Georgia;letter-spacing:-.045em;margin:28px 0 12px}p{margin:8px 0 16px}section{display:grid;grid-template-columns:1fr 1.28fr;gap:18px;margin:24px 0}article,aside{padding:clamp(18px,3vw,34px);border-radius:22px;min-width:0}article{background:#fff}aside{background:#103831;color:#eef6e7;position:relative;overflow:hidden}aside small,aside time{color:#b4d2be}h2{margin:12px 0 20px;font:normal 32px/1.1 Georgia}a,button{color:inherit;cursor:pointer}button,input,.link{border-radius:10px;padding:12px 16px;border:1px solid #bdcdc2;background:white;font:600 15px system-ui;color:#123c31}button:hover,.link:hover{filter:brightness(.94)}button:disabled{opacity:.6;cursor:wait}input{min-width:0;flex:1;font-family:monospace;text-transform:uppercase}button,.link{background:#c9f679;border-color:transparent;text-decoration:none}#dial{font:600 clamp(21px,2.6vw,30px) system-ui;letter-spacing:-1px;text-decoration:none;display:block;margin:5px 0 10px}#pin{font:600 29px monospace;letter-spacing:4px}.step{border-top:1px solid #dde4dd;padding:16px 0 0;margin-top:16px}.step p,#note,footer{font-size:14px;color:#50665e}#note{min-height:22px}#map{width:100%;height:125px;display:block;margin-bottom:14px}.metric{border-top:1px solid #ffffff30;padding:10px 0;font-size:14px}.metric span{color:#b4d2be}.metric b{text-align:right}.led{color:#d4fc91}#events{padding:0;margin:12px 0;list-style:none;font-size:14px}li{padding:5px 0;display:flex;gap:12px}li time{flex:none;letter-spacing:0}#result{margin-top:12px;display:inline-block}#result[hidden]{display:none}aside.alarm{background:#692718}.alarm .led{color:#ffdac0}.alarm #route{stroke:#ffab80;stroke-dasharray:4 10}.alarm #end{fill:#ffab80}#route{stroke-dasharray:7 6;stroke:#b7cfbf;transition:stroke .3s}.matched #route{stroke:#c9f679;animation:move 2s linear infinite}@keyframes move{to{stroke-dashoffset:-52}}@media(prefers-reduced-motion:reduce){.matched #route{animation:none}}footer{border-top:1px solid #bccabf;padding-top:18px}#lookup{max-width:440px;margin-top:10px}footer a{white-space:nowrap}#sample{background:#edf3e6;border-radius:12px;padding:14px;margin-top:10px;font:italic 18px/1.4 Georgia}summary{cursor:pointer;font-weight:600}details{margin-top:18px}#banner{max-width:780px}
+@media(max-width:760px){section{grid-template-columns:1fr}main{padding:18px 15px}footer{display:block}header strong{font-size:21px}.tag{font-size:10px}#map{height:90px}body.linked aside{grid-row:1}h2{font-size:28px}.row{flex-wrap:wrap}#pin{font-size:24px}}
+</style>
+<main>
+<header><strong><svg width="37" height="22" viewBox="0 0 40 24" aria-hidden="true"><path d="M3 21H29Q39 21 39 16T29 11H11Q3 11 3 7T11 3H30" stroke="#123b32" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="31" cy="4" rx="6" ry="4" fill="#123b32"/><circle cx="33" cy="3" r="1" fill="#cdf87b"/></svg> SnakeLine</strong><span class="tag">Australia / Simulation</span></header>
+<h1>One call. A change of plan.</h1>
+<p id="banner">Report a fictional sighting. Interrupt the dispatcher with a possible bite and watch the booking change. No real rescue is sent.</p>
+<section><article>
+<small>01 &nbsp; Connect your screen</small>
+<p>Get a code before calling. Enter it on your phone keypad during the greeting. Pairing is optional.</p>
+<div class="row"><output id="pin" aria-live="polite">--- ---</output><button id="pair">Get code</button></div>
+<div id="note">A code lasts three minutes and works once.</div>
+<div class="step"><small>02 &nbsp; Call the demo</small>
+<a id="dial" href="tel:+12395108530">+1 239 510 8530 &#8599;</a>
+<p>US number. International charges may apply. Use fictional details only. AI processes your speech.</p></div>
+<details open><summary>Try this scenario</summary>
+<div id="sample">“No one was bitten. I saw a brown snake in the kitchen in Carlton.”</div>
+<p>Confirm you are safely away. Try changing the suburb to Preston. Confirm the fictional address, then interrupt with “Wait, my daughter was bitten.”</p></details>
+</article>
+<aside id="panel"><nav><small>Dispatch desk</small><small class="led" id="status">Not paired</small></nav>
+<h2 id="title" aria-live="polite">Waiting for a call</h2>
+<svg viewBox="0 0 420 128" id="map" role="img" aria-label="Illustrative dispatch route, not a geographic map">
+<defs><pattern id="blocks" width="46" height="29" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)"><rect width="42" height="25" rx="4" fill="#ffffff09" stroke="#ffffff18"/></pattern></defs>
+<rect width="420" height="128" rx="15" fill="url(#blocks)"/>
+<path d="M-4 18 C88 30 61 125 146 98 S256 35 289 91 S390 110 430 60" fill="none" stroke="#67afaa" stroke-width="9" opacity=".37"/>
+<path id="route" d="M48 80L115 56L144 78L240 45L280 71L369 42" stroke-width="3.5" fill="none"/>
+<circle cx="48" cy="80" r="7" fill="#fff"/><circle id="end" cx="369" cy="42" r="8" fill="#c9f679"/><circle cx="369" cy="42" r="17" fill="none" stroke="#e4ffd2" opacity=".55"/>
+<g font-family="monospace" font-size="11" fill="#f3faed"><text x="20" y="106">ROSTER</text><text id="zone" x="399" y="82" text-anchor="end">SUBURB</text></g></svg>
+<small>Illustrative route / fictional roster</small>
+<div class="row metric"><span>Priority</span><b id="priority">Not assessed</b></div>
+<div class="row metric"><span>Simulated match</span><b id="catcher">Pending</b></div>
+<div class="row metric"><span>Decision time</span><b id="ms">Excludes phone audio</b></div>
+<small>Call events</small><ol id="events" aria-live="polite"><li>Only paired events appear here.</li></ol>
+<a class="link" id="result" hidden target="_blank" rel="noopener">Open receipt</a>
+</aside></section>
+<label for="ref"><small>Already have a reference?</small></label>
+<form id="lookup"><input id="ref" required placeholder="SNK-XXXXXX" maxlength="14" autocomplete="off"><button>Check receipt</button></form>
+<p id="help" role="status"></p>
+<footer><span>Not an emergency service. In an Australian emergency call <b>000</b>.</span><a href="https://github.com/l0K1ngg/SnakeLine">View source &#8599;</a></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let socket,originTime,paired=false;
+const titles={screen:'Checking for injuries',distance:'Checking safe distance',observe:'Sighting details',location:'Finding coverage',confirm:'Confirming the address',done:'Simulated booking',emergency:'Emergency · dispatch locked'};
+function eventLine(text){
+ const li=document.createElement('li'),time=document.createElement('time');
+ const sec=Math.floor((Date.now()-originTime)/1000);
+ time.textContent='+'+sec+'s';li.append(time,document.createTextNode(text));$('events').prepend(li);
+ if($('events').children.length>6)$('events').lastChild.remove();
+}
+function render(r){
+ if(r.type==='pin'){
+ $('pin').textContent=r.pin.slice(0,3)+' '+r.pin.slice(3);$('note').textContent='Enter all six digits during the call. Press * to clear.';$('status').textContent='Code ready';return}
+ if(r.type==='paired'){
+ paired=true;originTime=Date.now();document.body.classList.add('linked');
+ $('pin').textContent='Paired';$('note').textContent='This page receives only your simulated dispatch events.';$('events').replaceChildren();$('status').textContent='Connected';$('title').textContent='Call connected';eventLine('Phone keypad paired');return}
+ if(!paired)return;
+ if(r.type==='interrupt'){eventLine('Caller interrupted playback');return}
+ if(r.type==='ended'){eventLine('Call ended');return}
+ if(r.type!=='state')return;
+ const alarm=r.stage==='emergency';
+ $('panel').className=alarm?'alarm':r.catcher?'matched':'';
+ $('title').textContent=titles[r.stage]||'Listening';
+ $('priority').textContent=alarm?'Emergency':r.priority||'Not assessed';
+ $('catcher').textContent=alarm?'Dispatch blocked':r.catcher?r.catcher+' / '+r.eta+' min':'Pending';
+ $('zone').textContent=(r.place||'Suburb').toUpperCase();
+ $('ms').textContent=r.ms+' ms / '+r.source;
+ eventLine(r.source==='blocked'?'Unsafe request blocked':alarm?($('result').hidden?'Emergency override':'Booking cancelled'):r.stage==='confirm'?'Match for '+r.place:titles[r.stage]);
+ if(r.receipt){$('result').href=r.receipt;$('result').hidden=false;$('result').textContent='Receipt '+r.receipt.slice(9)}
+ if(alarm&&!$('result').hidden)$('result').textContent='View cancelled receipt';
+}
+$('pair').onclick=()=>{
+ if(socket){location.reload();return}
+ $('pair').disabled=true;$('note').textContent='Connecting...';
+ socket=new WebSocket('wss://'+location.host+'/pair');
+ socket.onmessage=e=>render(JSON.parse(e.data));
+ socket.onclose=()=>{$('pair').disabled=false;$('pair').textContent='Reset';$('pin').textContent='--- ---';$('status').textContent=paired?'Disconnected':'Offline';$('note').textContent=paired?'Connection ended. Reset to pair again.':'Code expired or connection lost. Reset to try again.'};
+};
+$('lookup').onsubmit=e=>{e.preventDefault();const id=$('ref').value.toUpperCase().replace(/[- ]/g,'').replace(/^SNK/,'');if(!/^[A-F0-9]{6}$/.test(id)){$('help').textContent='Enter six letters or digits after SNK. Alpha means A, Bravo means B.';return}location.href='/receipt/SNK-'+id};
+</script></html>
