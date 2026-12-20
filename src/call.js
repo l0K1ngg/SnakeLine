@@ -17,21 +17,23 @@ export class Call {
       return;
     }
     const prior=this.stage;
+    let revoked,decision;
     const emit=(stage,text,receipt)=>{
       this.stage=stage;
       const session=this.engine.session(this.id);
       const match=session.catcher;
       const coverage=match&&stage!=='emergency'?session.coverage:undefined;
-      this.send({stage,text,receipt,prior,coverage,priority:stage==='emergency'?'Emergency':this.priority,place:this.place,
-        evidence:this.features.indoors?'Indoors':this.features.kids_or_pets_present?'Children or pets':'Sighting',
+      this.send({stage,text,receipt,revoked,prior,coverage,priority:stage==='emergency'?'Emergency':this.priority,place:this.place,
+        evidence:[this.features.indoors&&'Indoors',this.features.kids_or_pets_present&&'Children or pets',this.features.pattern&&'Bands',this.features.colour].filter(Boolean).join(' / ')||'Unconfirmed',
         catcher:stage==='emergency'?null:match?.name,eta:stage==='emergency'?undefined:match?.eta_min,
-        decision:stage==='emergency'?'Emergency lock':source==='blocked'?'Unsafe request blocked':stage==='done'?'Receipt active':stage==='confirm'?'Awaiting confirmation':'Intake',ms:Math.round(performance.now()-start),source});
+        decision:decision||(stage==='emergency'?'Emergency lock':source==='blocked'?'Unsafe request blocked':stage==='done'?'Receipt active':stage==='confirm'?'Awaiting confirmation':'Intake'),ms:Math.round(performance.now()-start),source});
     };
     let source='rules';
     const emergency=()=>{
       this.stop();
       this.partialAlarm=msg.last===false;
       this.engine.assessRisk(this.id,{bitten:true});
+      this.question=EMERGENCY_SCRIPT;this.receipt=null;
       emit('emergency',EMERGENCY_SCRIPT);
     };
     if(this.stage==='emergency'||scanRedFlags(t)||
@@ -40,8 +42,27 @@ export class Call {
     this.stop();
     const turn=this.seq;
     const block=()=>emit(this.stage,SAFETY_INSTRUCTIONS.join(' ')+' '+(this.question||greeting));
-    if(unsafeRequest.test(t)&&!/^it(?:'s| is) coming closer[.! ]*$/.test(t)){source='blocked';return block();}
     const ask=(stage,q)=>{this.question=q;emit(stage,q);};
+    const withdraw=()=>{
+      revoked=this.receipt;
+      this.engine.withdraw(this.id);
+      this.receipt=null;this.place=null;this.engine.session(this.id).catcher=null;
+      this.needsRecheck=false;
+    };
+    const danger=/\b(?:next to me|beside me|coming towards? (?:me|us|my)|not safe|right here|right by me|at my feet|too close|right next to|at the door|moving towards?|coming closer|near (?:my|the) (?:child|kids?|dog|cat|baby|son|daughter))\b/.test(t);
+    if(danger&&['observe','location','confirm','done'].includes(this.stage)){
+      withdraw();
+      if(/\b(?:child|kids?|baby|son|daughter|dog|cat|pet)\b/.test(t))this.features.kids_or_pets_present=true;
+      this.priority='High';this.features.exposureChange=true;
+      decision=revoked?'Reference cancelled':'Distance changed';
+      this.question=(revoked?'Simulation cancelled. ':'')+'Keep well away. If in immediate danger in Australia call triple zero. Are you safely away?';
+      return emit('distance',this.question);
+    }
+    if(unsafeRequest.test(t)&&!/^it(?:'s| is) coming closer[.! ]*$/.test(t)){source='blocked';return block();}
+    if(!t||/^(?:hello|are you there|can you hear me)[.?! ]*$/.test(t))
+      return emit(this.stage,"I'm here. "+(this.question||greeting),this.receipt);
+    if(this.stage==='confirm'&&/^(?:why|how long|who is it|what address)[?.! ]*$/.test(t))
+      return emit('confirm','This is a fictional match based on coverage and availability. '+this.question);
     if(/^(?:please )?(?:repeat|say (?:it|that) again|come again|pardon|sorry|what was that)[.?! ]*$/.test(t))
       return emit(this.stage,this.question||greeting,this.receipt);
     if(this.stage==='done'&&/^(?:thanks|thank you|bye|goodbye)[.! ]*$/.test(t))
@@ -61,33 +82,40 @@ export class Call {
       if(info.emergency===true)return emergency();
       if(info.unsafe===true){source='blocked';return block();}
     }
-    if(this.stage==='done')return emit('done',this.question,this.receipt);
-    if(['observe','location','confirm'].includes(this.stage)&&/\b(?:next to me|beside me|coming towards? me|not safe|right here|right by me|at my feet|too close|coming closer)\b/.test(t)){
-      this.engine.session(this.id).catcher=null;
-      this.place=null;
-      return ask('distance','Keep well away. If in immediate danger in Australia call triple zero. Are you safely away?');
-    }
-    if(!t)return ask(this.stage,this.question||greeting);
-    
     const corrected=t.split(/\b(?:actually|i mean|make that|sorry|instead use)\b/).pop();
     const mentioned=places.filter(x=>new RegExp('\\b'+x+'\\b').test(t));
     if(mentioned.length===1)this.remembered=mentioned[0];
     if(mentioned.length>1)this.remembered=null;
+    if(this.stage==='done'){
+      const correction=mentioned.some(x=>x!==this.place)||/\b(?:wrong address|wrong suburb|change (?:the )?address|cancel)\b/.test(t);
+      const exposure=/\b(?:baby|toddler|children|child|kids?|dogs?|cats?|puppy|daughter|son|pets?)\b/.test(t)||info.kids===true;
+      const movement=/\b(?:came inside|moved inside|now inside|in the house|into the kitchen)\b/.test(t);
+      if(!correction&&!exposure&&!movement)return emit('done',this.question,this.receipt);
+      withdraw();decision='Reference cancelled';
+      if(exposure)this.features.kids_or_pets_present=true;
+      if(movement)this.features.indoors=true;
+      if(exposure||movement){
+        this.priority='High';this.features.exposureChange=true;
+        return ask('distance','The situation changed. I cancelled the simulation. Keep everyone well away. Are you all safely away?');
+      }
+      this.remembered=null;
+      return ask('location','The old reference is cancelled. Which demo suburb should I use now?');
+    }
     const colour=t.match(/\b(brown|tan|green|black|copper|grey|olive|dark|yellow)\b/)?.[0];
     if(colour)this.features.colour=colour;
     else if(typeof info.colour==='string'&&/^(brown|tan|green|black|copper|grey|olive|dark|yellow)$/.test(info.colour))this.features.colour=info.colour;
     if(/\b(?:pantry|kitchen|bathroom|bedroom|garage|hallway|laundry|outside|garden|yard|patio|shed|lounge)\b/.test(t))this.setting=true;
-    if(/kitchen|room|inside|garage|house|indoors/.test(t)||info.indoors===true)this.features.indoors=true;
-    if(/\b(?:child(?:ren)?|kids?|dogs?|cats?|daughter|son)\b/.test(t)||info.kids===true)this.features.kids_or_pets_present=true;
+    if(/kitchen|room|inside|garage|house|indoors|laundry/.test(t)||info.indoors===true)this.features.indoors=true;
+    if(/\b(?:baby|toddler|pets?|puppy|child(?:ren)?|kids?|dogs?|cats?|daughter|son)\b/.test(t)||info.kids===true)this.features.kids_or_pets_present=true;
     if(/bands?|stripe/.test(t))this.features.pattern='striped';
     if(this.stage==='screen'){
       if(/^(yes|yeah|maybe|possibly|i think so|not sure|unsure)\b/.test(t))return emergency();
-      if(!/^(?:no[,.! ]*$|no[,. ]+(?:we|i|they|he|she|nobody|no one|everyone|there|just|it|all)\b|nope\b|negative\b)|\b(?:nobody|no one|everyone is fine|everyone's okay|no injuries|no bites|not bitten|we're all fine)\b/.test(t))
+      if(!/^(?:nah[,.! ]*$|no[,.! ]*$|no[,. ]+(?:we|i|they|he|she|nobody|no one|everyone|there|just|it|all)\b|nope\b|negative\b)|\b(?:nobody|no one|everyone is fine|everyone's okay|no injuries|no bites|not bitten|we're all fine)\b/.test(t))
         return ask('screen','First, is anyone possibly bitten or having trouble breathing? Please say yes or no.');
-      return ask('distance',(info.distressed===true?'Take your time. ':'')+'Keep children and pets away. Are you safely away from the snake?');
+      return ask('distance',(info.distressed===true||/\b(?:panic\w*|terrified|scared|shaking|freaking out)\b/.test(t)?"I'm here. One step at a time. ":'')+'Keep children and pets away. Are you safely away from the snake?');
     }
     if(this.stage==='distance'){
-      if(!/^(yes|yeah|yep|correct|absolutely)\b|\b(?:i'm|we're|i am|we are) (?:safely away|outside|well away|behind a closed door|in another room|at a safe distance)\b/.test(t)||/\b(?:not|close|near|but|beside|next to|unsafe|unsure|within reach|can't|cannot)\b/.test(t))
+      if(danger||!/^(yes|yeah|yep|correct|absolutely|yup|we are safe|i am safe)\b|\b(?:i'm|we're|i am|we are) (?:safely away|outside|well away|behind a closed door|in another room|at a safe distance)\b/.test(t)||/\b(?:not|close|near|but|beside|next to|unsafe|unsure|within reach|can't|cannot)\b/.test(t))
         return ask('distance','Do not approach it. If in immediate danger call triple zero in Australia. Are you safely away?');
       if(!this.setting||!this.features.colour)
         return ask('observe',this.setting?'From memory, what colour was it? It is fine to say you do not know.':'From memory only, where was it and what did it look like? Please do not go back to check.');
@@ -96,7 +124,13 @@ export class Call {
     if(['distance','observe','location','confirm'].includes(this.stage)){
       const previous=this.engine.session(this.id).catcher?.id;
       const a=this.engine.assessRisk(this.id,this.features);
+      const priorPriority=this.priority;
       this.priority=a.risk_level==='high'?'High':'Standard';
+      if(priorPriority==='High')this.priority='High';
+      if(priorPriority==='Standard'&&this.priority==='High'){
+        decision='Priority raised';
+        intro='Priority raised to high. Keep everyone well away. ';
+      }
       if(this.stage==='observe'||this.stage==='distance'){
         intro=this.priority+' dispatch priority. Treat it as venomous. ';
         if(!this.remembered)return ask('location',intro+'Which suburb? Try Carlton or Preston.');
@@ -114,7 +148,7 @@ export class Call {
       const replacement=previous&&previous!==this.engine.session(this.id).catcher.id;
       const changed=this.place!==p;
       this.place=this.remembered=p;
-      if(this.stage!=='confirm'||changed||replacement||mentioned.length){
+      if(decision||this.stage!=='confirm'||changed||replacement||mentioned.length){
         const lead=this.stage==='confirm'&&changed?'Updated to '+p+'. ':replacement?'Availability changed. ':intro;
         return ask('confirm',lead+(c.matched_suburb?'Demo match, ':'Metro backup, ')+c.catcher_name+', about '+c.eta_min+' minutes. Confirm the fictional address, twelve Wattlebird Lane, '+p+'?');
       }

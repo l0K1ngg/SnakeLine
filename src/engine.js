@@ -39,6 +39,14 @@ export class SnakeEngine {
     return this.sessions.get(id);
   }
 
+  withdraw(id){
+    const s=this.session(id);
+    if(!s.dispatch || s.state==='emergency')return;
+    this.db.prepare("UPDATE dispatches SET state='cancelled' WHERE id=?").run(s.dispatch.dispatch_id);
+    if(this.holds.get(s.catcher.id)?.owner===id)this.holds.delete(s.catcher.id);
+    s.dispatch=null;s.catcher=null;s.state='intake';
+  }
+
   assessRisk(sessionId, features = {}) {
     const s = this.session(sessionId);
     const f = {
@@ -61,7 +69,7 @@ export class SnakeEngine {
     let level = rule?.level || 'moderate'; // unknown = treat as venomous
     // Escalators: indoor snake, or kids/pets exposed, raises dispatch priority.
     if (f.indoors && level === 'low') level = 'moderate';
-    if (f.kidsOrPets && level === 'moderate') level = 'high';
+    if (features.exposureChange || f.kidsOrPets) level = 'high';
     if (s.dispatch) return s.dispatch;
     s.catcher = null;
     s.state = 'assessed';

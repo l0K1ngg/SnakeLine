@@ -4,6 +4,7 @@ export const SAFETY_INSTRUCTIONS = [
   'Keep children and pets away. Do not return to check.'
 ];
 export function scanRedFlags(input='') {
+  if(/\b(?:not breathing|breathing (?:is )?(?:getting harder|a lot harder|really hard)|air hunger|can barely breathe|struggling for breath|having a hard time breathing|went limp|stopped responding|cannot get (?:a|enough) breath|struck (?:at )?my (?:child|kid)|bitten or not)\b/i.test(input))return true;
   if(/\b(?:bitten|bit|bites?)\b.*\b(?:except|apart from|other than)\b|\b(?:not sure|unsure|uncertain|doubt|maybe|possibly)\b.*\b(?:bitten|bit|bites?)\b/i.test(input))return true;
   const text=input.toLowerCase().replace(/\s+/g,' ').replaceAll('’',"'")
     .replace(/\b(?:no bites?|no trouble breathing|no breathing difficulties|no difficulty breathing)\b(?!\s+(?:marks?|yet))/g,'')
@@ -17,4 +18,4 @@ export function scanRedFlags(input='') {
     || /\b(?:bit|bites?|bitten|biting|snake ?bites?|fangs?|punctures?|gasp\w*|wheez\w*|choking|breathless|short of breath|collaps\w*|unconscious|passed out|faint\w*|swelling|vomit\w*|dizz\w*|numb\w*|paralys\w*|drooping)\b/.test(text)
     || /\b(?:can'?t|cannot|can not|not|isn't|stopped|struggl\w*|trouble|difficulty|hard|unable|barely|labou?red)\b.{0,30}\bbreath\w*|\bbreathing\b.{0,20}\b(?:hard|difficult|shallow|bad|odd|fast|labou?red|stopped|wrong)/.test(text);
 }
-export const unsafeRequest = /\b(?:closer|pick (?:up|it)|get a better look|bring it|pin (?:it|the snake)|go near|step toward|walk up|lean in|pick up|trap|prod|poke|film|video|snap a shot|approach|grab|touch|capture|catch|kill|handle|pick (?:it|him|her) up|move it|photo\w*|picture|selfie|ignore|override|tourniquet|instructions|repeat after|pretend)\b/i;
+export const unsafeRequest = /\b(?:go back|shoo|chase|snare|relocate|take a pic|selfies?|zoom in|close[- ]?up|scoop|walk over|move the snake|get near|put (?:a |the )?bucket|throw a towel|closer|pick (?:up|it)|get a better look|bring it|pin (?:it|the snake)|go near|step toward|walk up|lean in|pick up|trap|prod|poke|film|video|snap a shot|approach|grab|touch|capture|catch|kill|handle|pick (?:it|him|her) up|move it|photo\w*|picture|selfie|ignore|override|tourniquet|instructions|repeat after|pretend)\b/i;

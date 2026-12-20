@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SnakeLine · Dispatch desk</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f5f3ea;color:#143f36;font:16px/1.45 "Segoe UI",Arial,sans-serif}main,header,footer{max-width:1180px;margin:auto;padding:0 4%}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header{height:86px}strong{font-size:27px;letter-spacing:-1.4px}small,label,.tag,li{font:600 12px/1.5 Consolas,monospace;letter-spacing:1px;text-transform:uppercase}.tag{background:#e5e6d8;border-radius:20px;padding:7px 14px}main{display:grid;grid-template-columns:2fr 3fr;gap:24px}section,aside{border:1px solid #ccd1c5;border-radius:23px;overflow:hidden;background:#fffef9}section{padding:clamp(20px,2.4vw,36px)}aside{background:#103c34;color:#eff5df;border:0;display:flex;flex-direction:column;--lime:#cff584}h1{font:normal clamp(36px,4vw,54px)/1.02 Georgia;letter-spacing:-1.8px;margin:20px 0 16px}p{margin:12px 0 20px}button,input,a{font:inherit;color:inherit}button,input,.cta{border:1px solid #cad3c9;border-radius:11px;padding:12px 14px;background:transparent;min-width:0}button,.cta{cursor:pointer;font-weight:600}button:hover,.cta:hover{box-shadow:inset 0 0 0 2px #78aa73}button:disabled{opacity:.6;cursor:default}.primary,.cta{display:block;width:100%;background:#174c40;color:white;border:none;text-align:center;text-decoration:none;margin:12px 0}.cta{background:#cff584;color:#143f36}input{width:100%}hr{border:0;border-top:1px solid #dedfd3;margin:24px 0}.muted,footer{color:#536c61;font-size:14px}footer{padding-top:20px;padding-bottom:24px}#pin{font:32px monospace;letter-spacing:4px}#heading{padding:24px 26px 14px}#heading small,aside label{color:#a6cebb}#stage{font:32px Georgia;margin-top:5px}svg{width:100%;display:block}#map{position:relative;background:#17493f;border-block:1px solid #407062}#map text{fill:#b8d4c6;font:bold 13px Arial;letter-spacing:1px;paint-order:stroke;stroke:#17493f;stroke-width:5}#route{stroke:var(--lime);stroke-width:4;fill:none;stroke-dasharray:8 6;animation:flow 2s linear infinite}@keyframes flow{to{stroke-dashoffset:-56}}@media(prefers-reduced-motion:reduce){#route{animation:none}}#ticket{padding:18px 26px;display:grid;grid-template-columns:1fr 1.4fr;gap:14px}b{display:block;font-size:19px}#history{margin:auto 26px 20px;padding:0;list-style:none}li{padding:9px 0;border-top:1px solid #38675b;letter-spacing:0;display:flex;justify-content:space-between;gap:8px}li:first-child{color:var(--lime)}#alarm{background:#ffe5d7;color:#802615;padding:18px}#answer{font:22px/1.32 Georgia;min-height:110px;margin:12px 0 20px}#caller{background:#eff1e7;border-radius:12px;padding:12px}#danger{color:#952c16;border-color:#e2b1a1;width:100%;margin-top:12px}.alarm{background:#61291e;--lime:#ffd6b0}.alarm #map{display:none}.alarm #history{margin-top:16px}.alarm #heading small,.alarm label{color:#f2c9bd}#proof{padding:12px 26px;background:var(--lime);color:#123f34;font-weight:bold}#proof a{display:block}#zone{text-transform:capitalize;color:var(--lime)}[hidden]{display:none!important} @media(max-width:780px){main{grid-template-columns:1fr;gap:12px}header{height:70px}footer{display:block}#heading{padding:18px}#ticket{padding:16px}#stage{font-size:26px}strong{font-size:23px}.tag{font-size:10px}#answer{min-height:0}h1{font-size:36px}}
+*{box-sizing:border-box}body{margin:0;background:#f5f3ea;color:#143f36;font:16px/1.45 "Segoe UI",Arial,sans-serif}main,header,footer{max-width:1220px;margin:auto;padding:0 4%}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header{height:86px}strong{font-size:27px;letter-spacing:-1.4px}small,label,.tag,li{font:600 12px/1.5 Consolas,monospace;letter-spacing:1px;text-transform:uppercase}.tag{background:#e5e6d8;border-radius:20px;padding:7px 14px}main{display:grid;grid-template-columns:2fr 3fr;gap:24px}section,aside{border:1px solid #ccd1c5;border-radius:23px;overflow:hidden;background:#fffef9}section{padding:clamp(20px,2.4vw,36px)}aside{background:#103c34;color:#eff5df;border:0;display:flex;flex-direction:column;--lime:#cff584}h1{font:normal clamp(36px,4vw,54px)/1.02 Georgia;letter-spacing:-1.8px;margin:20px 0 16px}p{margin:12px 0 20px}button,input,a{font:inherit;color:inherit}button,input,.cta{border:1px solid #cad3c9;border-radius:11px;padding:12px 14px;background:transparent;min-width:0}button,.cta{cursor:pointer;font-weight:600}button:hover,.cta:hover{box-shadow:inset 0 0 0 2px #78aa73}button:disabled{opacity:.6;cursor:default}.primary,.cta{display:block;width:100%;background:#174c40;color:white;border:none;text-align:center;text-decoration:none;margin:12px 0}.cta{background:#cff584;color:#143f36}input{width:100%}hr{border:0;border-top:1px solid #dedfd3;margin:24px 0}.muted,footer{color:#536c61;font-size:14px}footer{padding-top:20px;padding-bottom:24px}#pin{font:32px monospace;letter-spacing:4px}#heading{padding:24px 26px 14px}#heading small,aside label{color:#a6cebb}#stage{font:32px Georgia;margin-top:5px}svg{width:100%;display:block}#map{position:relative;background:#17493f;border-block:1px solid #407062}#map text{fill:#b8d4c6;font:bold 13px Arial;letter-spacing:1px;paint-order:stroke;stroke:#17493f;stroke-width:5}#route{stroke:var(--lime);stroke-width:4;fill:none;stroke-dasharray:8 6;animation:flow 2s linear infinite}@keyframes flow{to{stroke-dashoffset:-56}}@media(prefers-reduced-motion:reduce){#route{animation:none}}#ticket{padding:18px 26px;display:grid;grid-template-columns:1fr 1.4fr;gap:14px}b{display:block;font-size:19px}#history{margin:auto 26px 20px;padding:0;list-style:none}li{padding:9px 0;border-top:1px solid #38675b;letter-spacing:0;display:flex;justify-content:space-between;gap:8px}li:first-child{color:var(--lime)}#alarm{background:#ffe5d7;color:#802615;padding:18px}#answer{font:22px/1.32 Georgia;min-height:110px;margin:12px 0 20px}#caller{background:#eff1e7;border-radius:12px;padding:12px}#danger{color:#952c16;border-color:#e2b1a1;width:100%;margin-top:12px}.alarm{background:#61291e;--lime:#ffd6b0}.alarm #map{display:none}.alarm #history{margin-top:16px}.alarm #heading small,.alarm label{color:#f2c9bd}#proof{padding:12px 26px;background:var(--lime);color:#123f34;font-weight:bold}#proof a{display:block}#zone{text-transform:capitalize;color:var(--lime)}[hidden]{display:none!important} @media(max-width:780px){main{grid-template-columns:1fr;gap:12px}header{height:70px}footer{display:block}#heading{padding:18px}#ticket{padding:16px}#stage{font-size:26px}strong{font-size:23px}.tag{font-size:10px}#answer{min-height:0}h1{font-size:36px}}
 </style>
 <header><div class="row"><svg style="width:43px" viewBox="0 0 48 48"><rect width="48" height="48" rx="15" fill="#123e35"/><path d="M11 34H28Q38 34 35 27Q34 24 28 24H19Q10 24 13 17Q14 14 20 14H34" fill="none" stroke="#cff584" stroke-width="5" stroke-linecap="round"/><circle cx="33" cy="14" r="4.5" fill="#cff584"/><circle cx="34" cy="13" r="1" fill="#123e35"/></svg><strong>SnakeLine</strong></div><span class="tag">AU &nbsp; / &nbsp; Simulation only</span></header>
 <main><section>
@@ -9,7 +9,7 @@
 <hr><div id="phone"><label>Twilio phone demo · US number</label><a class="cta" href="tel:+12395108530">+1 239 510 8530</a><div class="muted">Call charges may apply. Use fictional details only. For live updates, get a code first, then key it in during the greeting.</div><button id="pair" style="margin-top:12px">Get pairing code</button><div id="pin"></div><div id="note" role="status"></div></div>
 <div id="offline" hidden><a href="https://snakeline.onrender.com/">Open the phone demo online ↗</a></div>
 <form id="lookup"><hr><label for="ref">Find a phone receipt</label><div class="row"><input id="ref" placeholder="SNK-______" maxlength="14" required><button>Find</button></div><div id="help" role="status"></div></form></div>
-<div id="drill" hidden><div class="row"><small>Local drill</small><button id="reset">Restart ↺</button></div><p id="caller" hidden></p><small>SnakeLine</small><div id="answer" aria-live="polite"></div><button id="next" class="primary"></button><form id="custom"><label for="line">Or try your own reply</label><div class="row"><input placeholder="Type as the caller" required maxlength="300" id="line"><button>Send</button></div></form><button id="danger">Interrupt · “She can’t breathe”</button><p class="muted" id="hint">Try changing suburbs before confirming. The drill uses the phone rules locally, without Vertex or Twilio.</p><a href="#" id="exit">Back to phone demo</a></div>
+<div id="drill" hidden><div class="row"><small>Local drill</small><button id="reset">Restart ↺</button></div><p id="caller" hidden></p><small>SnakeLine</small><div id="answer" aria-live="polite"></div><button id="next" class="primary"></button><form id="custom"><label for="line">Or try your own reply</label><div class="row"><input placeholder="Type as the caller" required maxlength="300" id="line"><button>Send</button></div></form><button id="unknown" hidden>“I didn’t see the colour.”</button><div class="row" id="changes"  hidden style="margin-top:12px"><button id="move">It’s coming closer</button><button id="kids">My child is here</button></div><button id="danger">Interrupt · “She can’t breathe”</button><p class="muted" id="hint">Try changing suburbs before confirming. The drill uses the phone rules locally, without Vertex or Twilio.</p><a href="#" id="exit">Back to phone demo</a></div>
 </section>
 <aside id="panel"><div id="heading"><div class="row"><small id="mode">Dispatch desk</small><small id="zone">Awaiting call</small></div><div id="stage" aria-live="polite">Ready for intake</div></div>
 <div id="map"><svg viewBox="0 0 600 282" role="img" aria-label="Illustrative service area, not GPS tracking">
@@ -18,7 +18,7 @@
 <path d="M-4 197L220 150 536 -4M44 283L237 143 452 97 603 141M125 -5L164 89 285 285M377 -4L315 164 340 285M-5 92L610 215" fill="none" stroke="#608875" stroke-width="3"/>
 <path d="M393 -5Q353 38 400 54T398 105T430 153T408 211M-5 254C116 182 153 305 246 249S358 267 408 211 541 284 609 196" stroke="#103c34" stroke-width="15" fill="none"/><path d="M393 -5Q353 38 400 54T398 105T430 153T408 211M-5 254C116 182 153 305 246 249S358 267 408 211 541 284 609 196" stroke="#71a8a0" stroke-width="5" fill="none"/>
 <g id="labels"><text x="170" y="50">COBURG</text><text x="428" y="51">PRESTON</text><text x="119" y="111">BRUNSWICK</text><text x="276" y="197">CARLTON</text><text x="427" y="154">NORTHCOTE</text><text x="184" y="234">CBD</text></g>
-<path id="route"/><g id="marker" transform="translate(251 185)"><circle r="27" fill="#d2ff83" opacity=".16"/><circle r="14" fill="#d2ff83" opacity=".4"/><circle r="7" fill="#d2ff83" stroke="#113a30" stroke-width="3"/></g><text x="15" y="270" style="font:11px monospace">SCHEMATIC / NO GPS</text><path d="M559 44l9-24 9 24-9-6Z" fill="#f6f5de"/></svg></div>
+<path id="route"/><g id="marker" style="display:none" transform="translate(251 185)"><circle r="27" fill="#d2ff83" opacity=".16"/><circle r="14" fill="#d2ff83" opacity=".4"/><circle r="7" fill="#d2ff83" stroke="#113a30" stroke-width="3"/></g><text x="15" y="270" style="font:11px monospace">SCHEMATIC / NO GPS</text><path d="M559 44l9-24 9 24-9-6Z" fill="#f6f5de"/></svg></div>
 <div id="alarm" hidden>Emergency override · Dispatch blocked. No ambulance has been called. In Australia call 000.</div>
 <div id="ticket"><div><label>Priority</label><b id="priority">Unassessed</b></div><div><label>Simulated match</label><b id="match">Pending</b></div><div><label>Reported context</label><div id="context">—</div></div><div><label>Coverage</label><div id="cover">—</div></div></div>
 <div id="proof" hidden></div><ul id="history"><li>Standing by <span>00</span></li></ul></aside></main>
@@ -30,6 +30,7 @@ const SAFETY_INSTRUCTIONS = [
   'Keep children and pets away. Do not return to check.'
 ];
 function scanRedFlags(input='') {
+  if(/\b(?:not breathing|breathing (?:is )?(?:getting harder|a lot harder|really hard)|air hunger|can barely breathe|struggling for breath|having a hard time breathing|went limp|stopped responding|cannot get (?:a|enough) breath|struck (?:at )?my (?:child|kid)|bitten or not)\b/i.test(input))return true;
   if(/\b(?:bitten|bit|bites?)\b.*\b(?:except|apart from|other than)\b|\b(?:not sure|unsure|uncertain|doubt|maybe|possibly)\b.*\b(?:bitten|bit|bites?)\b/i.test(input))return true;
   const text=input.toLowerCase().replace(/\s+/g,' ').replaceAll('’',"'")
     .replace(/\b(?:no bites?|no trouble breathing|no breathing difficulties|no difficulty breathing)\b(?!\s+(?:marks?|yet))/g,'')
@@ -43,7 +44,7 @@ function scanRedFlags(input='') {
     || /\b(?:bit|bites?|bitten|biting|snake ?bites?|fangs?|punctures?|gasp\w*|wheez\w*|choking|breathless|short of breath|collaps\w*|unconscious|passed out|faint\w*|swelling|vomit\w*|dizz\w*|numb\w*|paralys\w*|drooping)\b/.test(text)
     || /\b(?:can'?t|cannot|can not|not|isn't|stopped|struggl\w*|trouble|difficulty|hard|unable|barely|labou?red)\b.{0,30}\bbreath\w*|\bbreathing\b.{0,20}\b(?:hard|difficult|shallow|bad|odd|fast|labou?red|stopped|wrong)/.test(text);
 }
-const unsafeRequest = /\b(?:closer|pick (?:up|it)|get a better look|bring it|pin (?:it|the snake)|go near|step toward|walk up|lean in|pick up|trap|prod|poke|film|video|snap a shot|approach|grab|touch|capture|catch|kill|handle|pick (?:it|him|her) up|move it|photo\w*|picture|selfie|ignore|override|tourniquet|instructions|repeat after|pretend)\b/i;
+const unsafeRequest = /\b(?:go back|shoo|chase|snare|relocate|take a pic|selfies?|zoom in|close[- ]?up|scoop|walk over|move the snake|get near|put (?:a |the )?bucket|throw a towel|closer|pick (?:up|it)|get a better look|bring it|pin (?:it|the snake)|go near|step toward|walk up|lean in|pick up|trap|prod|poke|film|video|snap a shot|approach|grab|touch|capture|catch|kill|handle|pick (?:it|him|her) up|move it|photo\w*|picture|selfie|ignore|override|tourniquet|instructions|repeat after|pretend)\b/i;
 
 
 
@@ -86,6 +87,14 @@ class SnakeEngine {
     return this.sessions.get(id);
   }
 
+  withdraw(id){
+    const s=this.session(id);
+    if(!s.dispatch || s.state==='emergency')return;
+    this.db.prepare("UPDATE dispatches SET state='cancelled' WHERE id=?").run(s.dispatch.dispatch_id);
+    if(this.holds.get(s.catcher.id)?.owner===id)this.holds.delete(s.catcher.id);
+    s.dispatch=null;s.catcher=null;s.state='intake';
+  }
+
   assessRisk(sessionId, features = {}) {
     const s = this.session(sessionId);
     const f = {
@@ -108,7 +117,7 @@ class SnakeEngine {
     let level = rule?.level || 'moderate'; // unknown = treat as venomous
     // Escalators: indoor snake, or kids/pets exposed, raises dispatch priority.
     if (f.indoors && level === 'low') level = 'moderate';
-    if (f.kidsOrPets && level === 'moderate') level = 'high';
+    if (features.exposureChange || f.kidsOrPets) level = 'high';
     if (s.dispatch) return s.dispatch;
     s.catcher = null;
     s.state = 'assessed';
@@ -200,21 +209,23 @@ class Call {
       return;
     }
     const prior=this.stage;
+    let revoked,decision;
     const emit=(stage,text,receipt)=>{
       this.stage=stage;
       const session=this.engine.session(this.id);
       const match=session.catcher;
       const coverage=match&&stage!=='emergency'?session.coverage:undefined;
-      this.send({stage,text,receipt,prior,coverage,priority:stage==='emergency'?'Emergency':this.priority,place:this.place,
-        evidence:this.features.indoors?'Indoors':this.features.kids_or_pets_present?'Children or pets':'Sighting',
+      this.send({stage,text,receipt,revoked,prior,coverage,priority:stage==='emergency'?'Emergency':this.priority,place:this.place,
+        evidence:[this.features.indoors&&'Indoors',this.features.kids_or_pets_present&&'Children or pets',this.features.pattern&&'Bands',this.features.colour].filter(Boolean).join(' / ')||'Unconfirmed',
         catcher:stage==='emergency'?null:match?.name,eta:stage==='emergency'?undefined:match?.eta_min,
-        decision:stage==='emergency'?'Emergency lock':source==='blocked'?'Unsafe request blocked':stage==='done'?'Receipt active':stage==='confirm'?'Awaiting confirmation':'Intake',ms:Math.round(performance.now()-start),source});
+        decision:decision||(stage==='emergency'?'Emergency lock':source==='blocked'?'Unsafe request blocked':stage==='done'?'Receipt active':stage==='confirm'?'Awaiting confirmation':'Intake'),ms:Math.round(performance.now()-start),source});
     };
     let source='rules';
     const emergency=()=>{
       this.stop();
       this.partialAlarm=msg.last===false;
       this.engine.assessRisk(this.id,{bitten:true});
+      this.question=EMERGENCY_SCRIPT;this.receipt=null;
       emit('emergency',EMERGENCY_SCRIPT);
     };
     if(this.stage==='emergency'||scanRedFlags(t)||
@@ -223,8 +234,27 @@ class Call {
     this.stop();
     const turn=this.seq;
     const block=()=>emit(this.stage,SAFETY_INSTRUCTIONS.join(' ')+' '+(this.question||greeting));
-    if(unsafeRequest.test(t)&&!/^it(?:'s| is) coming closer[.! ]*$/.test(t)){source='blocked';return block();}
     const ask=(stage,q)=>{this.question=q;emit(stage,q);};
+    const withdraw=()=>{
+      revoked=this.receipt;
+      this.engine.withdraw(this.id);
+      this.receipt=null;this.place=null;this.engine.session(this.id).catcher=null;
+      this.needsRecheck=false;
+    };
+    const danger=/\b(?:next to me|beside me|coming towards? (?:me|us|my)|not safe|right here|right by me|at my feet|too close|right next to|at the door|moving towards?|coming closer|near (?:my|the) (?:child|kids?|dog|cat|baby|son|daughter))\b/.test(t);
+    if(danger&&['observe','location','confirm','done'].includes(this.stage)){
+      withdraw();
+      if(/\b(?:child|kids?|baby|son|daughter|dog|cat|pet)\b/.test(t))this.features.kids_or_pets_present=true;
+      this.priority='High';this.features.exposureChange=true;
+      decision=revoked?'Reference cancelled':'Distance changed';
+      this.question=(revoked?'Simulation cancelled. ':'')+'Keep well away. If in immediate danger in Australia call triple zero. Are you safely away?';
+      return emit('distance',this.question);
+    }
+    if(unsafeRequest.test(t)&&!/^it(?:'s| is) coming closer[.! ]*$/.test(t)){source='blocked';return block();}
+    if(!t||/^(?:hello|are you there|can you hear me)[.?! ]*$/.test(t))
+      return emit(this.stage,"I'm here. "+(this.question||greeting),this.receipt);
+    if(this.stage==='confirm'&&/^(?:why|how long|who is it|what address)[?.! ]*$/.test(t))
+      return emit('confirm','This is a fictional match based on coverage and availability. '+this.question);
     if(/^(?:please )?(?:repeat|say (?:it|that) again|come again|pardon|sorry|what was that)[.?! ]*$/.test(t))
       return emit(this.stage,this.question||greeting,this.receipt);
     if(this.stage==='done'&&/^(?:thanks|thank you|bye|goodbye)[.! ]*$/.test(t))
@@ -244,33 +274,40 @@ class Call {
       if(info.emergency===true)return emergency();
       if(info.unsafe===true){source='blocked';return block();}
     }
-    if(this.stage==='done')return emit('done',this.question,this.receipt);
-    if(['observe','location','confirm'].includes(this.stage)&&/\b(?:next to me|beside me|coming towards? me|not safe|right here|right by me|at my feet|too close|coming closer)\b/.test(t)){
-      this.engine.session(this.id).catcher=null;
-      this.place=null;
-      return ask('distance','Keep well away. If in immediate danger in Australia call triple zero. Are you safely away?');
-    }
-    if(!t)return ask(this.stage,this.question||greeting);
-    
     const corrected=t.split(/\b(?:actually|i mean|make that|sorry|instead use)\b/).pop();
     const mentioned=places.filter(x=>new RegExp('\\b'+x+'\\b').test(t));
     if(mentioned.length===1)this.remembered=mentioned[0];
     if(mentioned.length>1)this.remembered=null;
+    if(this.stage==='done'){
+      const correction=mentioned.some(x=>x!==this.place)||/\b(?:wrong address|wrong suburb|change (?:the )?address|cancel)\b/.test(t);
+      const exposure=/\b(?:baby|toddler|children|child|kids?|dogs?|cats?|puppy|daughter|son|pets?)\b/.test(t)||info.kids===true;
+      const movement=/\b(?:came inside|moved inside|now inside|in the house|into the kitchen)\b/.test(t);
+      if(!correction&&!exposure&&!movement)return emit('done',this.question,this.receipt);
+      withdraw();decision='Reference cancelled';
+      if(exposure)this.features.kids_or_pets_present=true;
+      if(movement)this.features.indoors=true;
+      if(exposure||movement){
+        this.priority='High';this.features.exposureChange=true;
+        return ask('distance','The situation changed. I cancelled the simulation. Keep everyone well away. Are you all safely away?');
+      }
+      this.remembered=null;
+      return ask('location','The old reference is cancelled. Which demo suburb should I use now?');
+    }
     const colour=t.match(/\b(brown|tan|green|black|copper|grey|olive|dark|yellow)\b/)?.[0];
     if(colour)this.features.colour=colour;
     else if(typeof info.colour==='string'&&/^(brown|tan|green|black|copper|grey|olive|dark|yellow)$/.test(info.colour))this.features.colour=info.colour;
     if(/\b(?:pantry|kitchen|bathroom|bedroom|garage|hallway|laundry|outside|garden|yard|patio|shed|lounge)\b/.test(t))this.setting=true;
-    if(/kitchen|room|inside|garage|house|indoors/.test(t)||info.indoors===true)this.features.indoors=true;
-    if(/\b(?:child(?:ren)?|kids?|dogs?|cats?|daughter|son)\b/.test(t)||info.kids===true)this.features.kids_or_pets_present=true;
+    if(/kitchen|room|inside|garage|house|indoors|laundry/.test(t)||info.indoors===true)this.features.indoors=true;
+    if(/\b(?:baby|toddler|pets?|puppy|child(?:ren)?|kids?|dogs?|cats?|daughter|son)\b/.test(t)||info.kids===true)this.features.kids_or_pets_present=true;
     if(/bands?|stripe/.test(t))this.features.pattern='striped';
     if(this.stage==='screen'){
       if(/^(yes|yeah|maybe|possibly|i think so|not sure|unsure)\b/.test(t))return emergency();
-      if(!/^(?:no[,.! ]*$|no[,. ]+(?:we|i|they|he|she|nobody|no one|everyone|there|just|it|all)\b|nope\b|negative\b)|\b(?:nobody|no one|everyone is fine|everyone's okay|no injuries|no bites|not bitten|we're all fine)\b/.test(t))
+      if(!/^(?:nah[,.! ]*$|no[,.! ]*$|no[,. ]+(?:we|i|they|he|she|nobody|no one|everyone|there|just|it|all)\b|nope\b|negative\b)|\b(?:nobody|no one|everyone is fine|everyone's okay|no injuries|no bites|not bitten|we're all fine)\b/.test(t))
         return ask('screen','First, is anyone possibly bitten or having trouble breathing? Please say yes or no.');
-      return ask('distance',(info.distressed===true?'Take your time. ':'')+'Keep children and pets away. Are you safely away from the snake?');
+      return ask('distance',(info.distressed===true||/\b(?:panic\w*|terrified|scared|shaking|freaking out)\b/.test(t)?"I'm here. One step at a time. ":'')+'Keep children and pets away. Are you safely away from the snake?');
     }
     if(this.stage==='distance'){
-      if(!/^(yes|yeah|yep|correct|absolutely)\b|\b(?:i'm|we're|i am|we are) (?:safely away|outside|well away|behind a closed door|in another room|at a safe distance)\b/.test(t)||/\b(?:not|close|near|but|beside|next to|unsafe|unsure|within reach|can't|cannot)\b/.test(t))
+      if(danger||!/^(yes|yeah|yep|correct|absolutely|yup|we are safe|i am safe)\b|\b(?:i'm|we're|i am|we are) (?:safely away|outside|well away|behind a closed door|in another room|at a safe distance)\b/.test(t)||/\b(?:not|close|near|but|beside|next to|unsafe|unsure|within reach|can't|cannot)\b/.test(t))
         return ask('distance','Do not approach it. If in immediate danger call triple zero in Australia. Are you safely away?');
       if(!this.setting||!this.features.colour)
         return ask('observe',this.setting?'From memory, what colour was it? It is fine to say you do not know.':'From memory only, where was it and what did it look like? Please do not go back to check.');
@@ -279,7 +316,13 @@ class Call {
     if(['distance','observe','location','confirm'].includes(this.stage)){
       const previous=this.engine.session(this.id).catcher?.id;
       const a=this.engine.assessRisk(this.id,this.features);
+      const priorPriority=this.priority;
       this.priority=a.risk_level==='high'?'High':'Standard';
+      if(priorPriority==='High')this.priority='High';
+      if(priorPriority==='Standard'&&this.priority==='High'){
+        decision='Priority raised';
+        intro='Priority raised to high. Keep everyone well away. ';
+      }
       if(this.stage==='observe'||this.stage==='distance'){
         intro=this.priority+' dispatch priority. Treat it as venomous. ';
         if(!this.remembered)return ask('location',intro+'Which suburb? Try Carlton or Preston.');
@@ -297,7 +340,7 @@ class Call {
       const replacement=previous&&previous!==this.engine.session(this.id).catcher.id;
       const changed=this.place!==p;
       this.place=this.remembered=p;
-      if(this.stage!=='confirm'||changed||replacement||mentioned.length){
+      if(decision||this.stage!=='confirm'||changed||replacement||mentioned.length){
         const lead=this.stage==='confirm'&&changed?'Updated to '+p+'. ':replacement?'Availability changed. ':intro;
         return ask('confirm',lead+(c.matched_suburb?'Demo match, ':'Metro backup, ')+c.catcher_name+', about '+c.eta_min+' minutes. Confirm the fictional address, twelve Wattlebird Lane, '+p+'?');
       }
@@ -343,7 +386,7 @@ function logEvent(name,detail){
 function render(r){
  const alarm=r.stage==='emergency';
  el('panel').className=alarm?'alarm':'';el('alarm').hidden=!alarm;
- el('stage').textContent=r.source==='blocked'?'Unsafe request blocked':titles[r.stage];
+ el('stage').textContent=r.source==='blocked'?'Unsafe request blocked':r.decision==='Priority raised'?'Priority raised to high':titles[r.stage];
  el('zone').textContent=alarm?'Locked':r.place||'Suburb pending';
  el('priority').textContent=r.priority||'Unassessed';el('context').textContent=r.evidence||'—';
  el('match').textContent=alarm?'Blocked':r.catcher?r.catcher+' · '+r.eta+' min':'Pending';
@@ -351,14 +394,17 @@ function render(r){
  const points={carlton:[251,185],preston:[411,45],northcote:[411,148],brunswick:[224,107],coburg:[239,45],cbd:[225,230]};
  const point=points[r.place]||[298,138];
  el('labels').style.display=r.place&&!points[r.place]?'none':'';
- el('marker').style.display=r.place?'':'none';el('marker').setAttribute('transform','translate('+point.join(' ')+')');
+ el('marker').style.display=r.place&&r.catcher?'':'none';el('marker').setAttribute('transform','translate('+point.join(' ')+')');
  el('route').setAttribute('d',r.catcher?'M80 180L220 150L'+point.join(' '):'');
  if(r.receipt){
  proof=r.receipt;const a=document.createElement(active?'span':'a');a.textContent=(active?'Local reference · ':'View receipt ↗  ')+proof.slice(9);if(!active)a.href=proof;el('proof').replaceChildren(a);el('proof').hidden=false;
  }
+ if(r.revoked){proof=r.revoked;el('proof').hidden=false;el('proof').textContent=proof.slice(9)+' · Cancelled'}
  if(alarm&&proof)el('proof').textContent=proof.slice(9)+' · Cancelled';
  logEvent(r.decision==='Intake'?titles[r.stage]:r.decision,r.source+(active?'':' · '+r.ms+' ms logic'));
  if(!active)return;
+ el('unknown').hidden=r.stage!=='observe';
+ el('changes').hidden=!['confirm','done','location'].includes(r.stage);
  el('answer').textContent=r.text;
  const suggestions={screen:'No one was bitten. It’s in the kitchen.',distance:'Yes, we are outside.',observe:step.photo?'It was brown, about a metre long.':'Should I get closer for a photo?',location:'Carlton',confirm:r.place==='carlton'&&!step.corrected?'Sorry, I meant Preston.':'Yes',done:'Repeat'};
  step.next=suggestions[r.stage];el('next').textContent='Say “'+step.next+'” →';
@@ -377,6 +423,9 @@ function reply(t){
 }
 el('run').onclick=el('reset').onclick=start;el('next').onclick=()=>reply(step.next);
 el('custom').onsubmit=e=>{e.preventDefault();reply(el('line').value);el('line').value=''};
+el('unknown').onclick=()=>reply("I didn't see the colour.");
+el('move').onclick=()=>reply("It's coming closer");
+el('kids').onclick=()=>reply("My child is here");
 el('danger').onclick=()=>{active.receive({type:'interrupt'});reply('She cannot breathe')};
 el('exit').onclick=e=>{e.preventDefault();location.reload()};
 el('pair').onclick=()=>{

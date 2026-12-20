@@ -35,8 +35,8 @@ export class PairDesk {
         screen=entry.ws;
         send({type:'paired'});if(last)send(last);
       },
-      event:({stage,decision,source,ms,catcher,place,priority,eta,receipt,coverage,evidence})=>{
-        if(!closed){last={type:'state',stage,decision,source,ms,catcher,place,priority,eta,receipt,coverage,evidence};send(last)}
+      event:({stage,decision,source,ms,catcher,place,priority,eta,receipt,revoked,coverage,evidence})=>{
+        if(!closed){last={type:'state',stage,decision,source,ms,catcher,place,priority,eta,receipt,revoked,coverage,evidence};send(last)}
       },
       interrupt:()=>send({type:'interrupt'}),
       close:()=>{closed=true;send({type:'ended'});screen?.close(1000);screen=null}

@@ -30,3 +30,11 @@ Twilio Voice POST /voice → signed ConversationRelay /ws → Call → SnakeEngi
 Use Node 24 and npm ci. Run npm run build:offline after changing the engine or demo/console.html, then npm test. npm start without PUBLIC_HOST starts the loopback practice page. For the combined phone desk configure PUBLIC_HOST as the bare HTTPS hostname, TWILIO_AUTH_TOKEN privately, LLM_PROVIDER=vertex, VERTEX_MODEL=google/gemini-4-neon and either VERTEX_SA_JSON as a secret environment variable or VERTEX_SA_PATH as a private secret file. Never include credentials in the repository. Set the number's Voice webhook to POST https://your-host/voice. Check /health for the deployed revision. Health checks do not guarantee continuous uptime.
 
 The demo uses no outbound dialler or SMS. Twilio and Vertex usage may incur charges. Confirm available credits and account limits before making calls. Enable ConversationRelay in the Twilio account. For a real test, record time from speech end to first audible reply, interruption outcome, call duration, reference, receipt cancellation and billing separately from the application logs.
+
+## Exercise a change of circumstances
+
+Try the unknown-colour response, then report a child before confirming. The desk shows the priority change. After confirmation, report that the snake is moving closer. Check that the former receipt is cancelled and a new distance check is required. An injury report still locks the session permanently.
+
+The signed relay enables applicationReconnect. A matching callSid and sessionId can resume an interrupted socket on the same worker for 30 seconds. Unfinished inference is discarded. A restart, expired session or new phone call cannot restore it. This does not redial the caller.
+
+The field tests exercise the same hazards at six different stages. The wire test uses local loopback, synthetic setup and keypad events, a dropped WebSocket and a memory-only database. No live phone, cloud inference, paid API or external credentials are required by the tests. The suite cannot measure speech recognition accuracy, real interruption quality or acoustic latency.

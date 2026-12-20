@@ -8,6 +8,8 @@ import {openDb} from './db.js';
 import {Call,greeting} from './call.js';
 import {interpret} from './llm.js';
 import {PairDesk} from './pair.js';
+import {RelaySessions} from './relay.js';
+const sessions=new RelaySessions();
 const pairing=new PairDesk();
 const host=config.publicHost;
 if(host&&!/^[a-z0-9.-]+$/i.test(host))throw Error('Invalid PUBLIC_HOST');
@@ -38,7 +40,7 @@ const server=createServer(async(req,res)=>{
     const cancelled=d.state==='cancelled';
     const card=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>SnakeLine · Simulation receipt</title>
     <style>body{background:#113e35;color:#153f36;font:17px/1.5 system-ui;margin:7vh auto;padding:18px;max-width:470px}main{background:#fffdf5;border-radius:22px;padding:8%}small{font:bold 13px monospace;letter-spacing:2px}h1{font:clamp(30px,8vw,50px) monospace;margin:24px 0;padding:18px 0;border-block:2px dashed #b7cbbc}b{color:${cancelled?'#982e16':'#154939'}}a{display:block;background:#cff584;padding:12px;text-align:center;text-decoration:none;color:inherit;border-radius:12px}</style>
-    <main><small>SNAKELINE / SIMULATION ONLY</small><h1>${d.id}</h1><b>${cancelled?'Cancelled · Emergency override':'Simulated match · '+d.catcher_name}</b>
+    <main><small>SNAKELINE / SIMULATION ONLY</small><h1>${d.id}</h1><b>${cancelled?'Cancelled · Situation changed':'Simulated match · '+d.catcher_name}</b>
     ${cancelled?'':'<p>Estimated travel time · '+d.eta_min+' minutes<br>Fictional roster and address</p>'}
     <p>No real responder has been sent. In an Australian emergency call 000.</p><a href="/">Return to SnakeLine</a></main>`;
     return end(200,card+(d.state==='cancelled'?'':'<script>let checks=0;const timer=setInterval(async()=>{if(++checks>100)clearInterval(timer);try{const res=await fetch(location.href,{headers:{Accept:"application/json"}});if(res.ok&&(await res.json()).state==="cancelled")location.reload()}catch{}},3000)</script>'),'text/html');
@@ -47,7 +49,7 @@ const server=createServer(async(req,res)=>{
     let raw='';
     try{for await(const part of req){raw+=part;if(raw.length>16384)return end(413,'');}}catch{return end(400,'');}
     if(!signed(req,Object.fromEntries(new URLSearchParams(raw))))return end(403,'Forbidden');
-    return end(200,'<Response><Connect><ConversationRelay url="wss://'+host+'/ws" dtmfDetection="true" welcomeGreetingInterruptible="speech" reportInputDuringAgentSpeech="any" interruptible="speech" interruptSensitivity="high" preemptible="true" speechTimeout="750" language="en-AU" transcriptionProvider="Deepgram" speechModel="nova-3" ttsProvider="Amazon" voice="Olivia-Neural" welcomeGreeting="'+greeting+'"/></Connect></Response>','text/xml');
+    return end(200,'<Response><Connect><ConversationRelay applicationReconnect="true" url="wss://'+host+'/ws" dtmfDetection="true" welcomeGreetingInterruptible="speech" reportInputDuringAgentSpeech="any" interruptible="speech" interruptSensitivity="high" preemptible="true" speechTimeout="750" language="en-AU" transcriptionProvider="Deepgram" speechModel="nova-3" ttsProvider="Amazon" voice="Olivia-Neural" welcomeGreeting="'+greeting+'"/></Connect></Response>','text/xml');
   }
   end(404,'Not found');
 });
@@ -58,25 +60,41 @@ server.on('upgrade',(req,socket,head)=>{
   const local=!host&&req.url==='/practice'&&req.headers.origin==='http://127.0.0.1:'+config.port;
   if(!local&&!(req.url==='/ws'&&signed(req)))return socket.destroy();
   wss.handleUpgrade(req,socket,head,ws=>{
-    const channel=pairing.channel();
-    const trace=randomUUID(),began=performance.now();
-    const log=(event,extra={})=>{
-      if(!local)console.info(JSON.stringify({trace,event,elapsedMs:Math.round(performance.now()-began),...extra}));
-    };
-    const call=new Call(engine,trace,r=>{
-      channel.event(r);
-      log('response',{stage:r.stage,source:r.source,logicMs:r.ms});
-      if(ws.readyState===1)ws.send(JSON.stringify(local?r:{type:'text',token:r.text,last:true,interruptible:r.stage!=='emergency'}));
-    },!local&&config.llmProvider==='vertex'?interpret:null);
+    function create(){
+      const channel=pairing.channel(),trace=randomUUID(),began=performance.now();
+      const log=(event,extra={})=>{
+        if(!local)console.info(JSON.stringify({trace,event,elapsedMs:Math.round(performance.now()-began),...extra}));
+      };
+      const session={channel,log,ws};
+      session.call=new Call(engine,trace,r=>{
+        channel.event(r);
+        log('response',{stage:r.stage,source:r.source,logicMs:r.ms});
+        if(session.ws?.readyState===1)session.ws.send(JSON.stringify(local?r:{type:'text',token:r.text,last:true,interruptible:r.stage!=='emergency'}));
+      },!local&&config.llmProvider==='vertex'?interpret:null);
+      return session;
+    }
+    let state=local?create():null;
     ws.on('message',raw=>{
       let m;try{m=JSON.parse(raw);}catch{return;}
-      if(m?.type==='dtmf'){channel.digit(m.digit);return}
-      if(m?.type==='interrupt')channel.interrupt();
-      if(m?.type==='interrupt'||m?.type==='setup'||m?.type==='error')log(m.type);
-      if(m?.type==='setup'&&local)ws.send(JSON.stringify({stage:'screen',text:greeting}));
-      else if(m)call.receive(m).catch(()=>ws.close(1011));
+      if(m?.type==='setup'){
+        if(local)return ws.send(JSON.stringify({stage:'screen',text:greeting}));
+        if(state)return;
+        state=sessions.attach(m,ws,create);
+        if(!state)return ws.close(1008);
+        state.log(m.connectionType==='reconnect'?'reconnect':'setup');
+        return;
+      }
+      if(!state||state.ws!==ws||!m)return;
+      const {channel,log,call}=state;
+      if(m.type==='dtmf'){channel.digit(m.digit);return}
+      if(m.type==='interrupt')channel.interrupt();
+      if(m.type==='interrupt'||m.type==='error')log(m.type);
+      call.receive(m).catch(()=>ws.close(1011));
     });
-    ws.on('close',()=>{log('closed');channel.close();call.close()});
+    ws.on('close',()=>{
+      state?.log('closed');
+      if(local){state.channel.close();state.call.close()}
+    });
     ws.on('error',()=>ws.terminate());
   });
 });
