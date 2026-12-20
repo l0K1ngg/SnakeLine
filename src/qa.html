@@ -36,7 +36,7 @@ $('run').onclick=async()=>{
  try{
  $('state').textContent='Starting '+id
  await ctx.resume()
- if(id!==2){
+ if(id!==2&&id!==19){
  desk=new WebSocket('wss://'+location.host+'/pair')
  desk.onmessage=({data})=>{
  const m=JSON.parse(data)
@@ -100,7 +100,7 @@ $('run').onclick=async()=>{
  await sleep(audio.duration*1000)
  since=elapsed()
  if(id===2){await wait(()=>voice>since&&since!==0||!since,8500);await sleep(1000);return}
- if(!await wait(()=>n>before,8500))log('no new state')
+ if(!await wait(()=>n>before,i===28?4500:8500))log('no new state')
  await sleep(1650)
  }
  const act=async(action,eta)=>{
@@ -110,7 +110,7 @@ $('run').onclick=async()=>{
  await wait(()=>n>before,3000)
  await sleep(1250)
  }
- if(id===19){await wait(()=>first,4000);await sleep(2500);await speak(25,true);await sleep(12500);return s.end('Complete')}
+ if(id===19){await wait(()=>first,4000);await sleep(1400);await speak(25,true);await sleep(21000);return s.end('Complete')}
  if(id===2){for(const i of [28,1,2,6,4,27])await speak(i);await sleep(8500);return s.end('Unpaired')}
  await wait(()=>first,6500)
  await speak(({3:7,4:8,11:29,12:29,13:29,14:29,15:29,16:29,17:29,18:30,20:29})[id]??28)
@@ -141,7 +141,7 @@ $('run').onclick=async()=>{
  if(id===16){await act('accept');await act('eta',42);await speak(23)}
  if(id===17||id===18){await act('decline');if(id===17)await confirm()}
  if(id===20){await act('accept');await speak(26,true);await act('eta',42);await speak(4,true)}
- await sleep(3500)
+ await sleep(id===20?18500:3500)
  s.end('Complete')
  }catch(e){s.end('Error '+e.name)}
 }
