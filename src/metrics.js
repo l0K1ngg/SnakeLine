@@ -24,7 +24,7 @@ export class RelayMetrics {
     if(this.latencies.length===100)this.latencies.shift();
     this.latencies.push(r.ms);
     this.add(r.decision,{stage:r.stage,source:r.source,logicMs:r.ms,afterInterrupt:!!this.waiting,
-      priority:r.priority,reference:r.receipt?.slice(9),cancelled:r.revoked?.slice(9)});
+      priority:r.priority,evidence:r.evidence,modelFacts:r.modelFacts,match:r.catcher,eta:r.eta,reference:r.receipt?.slice(9),cancelled:r.revoked?.slice(9)});
     this.waiting=false;
   }
   report(){

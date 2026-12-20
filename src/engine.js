@@ -73,6 +73,7 @@ export class SnakeEngine {
     if (s.dispatch) return s.dispatch;
     s.catcher = null;
     s.state = 'assessed';
+    s.lastFeatures={...features};
     s.assessment = { level, suspected: rule?.suspected || 'unidentified — treat as venomous', features: f };
     return {
       status: 'assessed', risk_level: level,
@@ -93,7 +94,7 @@ export class SnakeEngine {
     const all = this.db.prepare('SELECT * FROM catchers').all();
     const matched = all.filter((c) => q && c.suburbs.split(/ (?!(?:hill|cook|crossing)\b)/).includes(q));
     if (!matched.length) return {error:'Outside demo coverage'};
-    const eligible = c => c.venomous && !(this.holds.get(c.id)?.until > Date.now());
+    const eligible = c => c.venomous && !s.declined?.has(c.id) && !(this.holds.get(c.id)?.until > Date.now());
     const local = matched.filter(eligible);
     const metro = matched[0].region.split('-')[0];
     const pool = local.length ? local : all.filter(c => eligible(c) && c.region.split('-')[0] === metro);
@@ -106,6 +107,26 @@ export class SnakeEngine {
       eta_min: c.eta_min, licensed_venomous: !!c.venomous,
       matched_suburb: !!local.length, coverage:s.coverage,
       next_step: 'Confirm the address with the caller, then call create_dispatch.' };
+  }
+
+  responder(id,action,receipt,eta){
+    const s=this.sessions.get(id);
+    if(!s?.dispatch||s.state!=='dispatched'||s.dispatch.receipt_path!==receipt)return;
+    const d=s.dispatch;
+    if(action==='decline'&&!d.accepted){
+      (s.declined??=new Set()).add(s.catcher.id);
+      this.withdraw(id);
+      this.assessRisk(id,s.lastFeatures||{});
+      return this.findCatcher(id,s.suburb);
+    }
+    const hold=this.holds.get(s.catcher.id);
+    if(hold?.owner!==id||hold.until<=Date.now())return;
+    if(action==='accept'&&!d.accepted)eta=s.catcher.eta_min;
+    else if(action!=='eta'||!d.accepted||!Number.isInteger(eta)||eta<5||eta>180||eta===s.catcher.eta_min)return;
+    this.db.prepare("UPDATE dispatches SET state='accepted',eta_min=? WHERE id=? AND state!='cancelled'").run(eta,d.dispatch_id);
+    d.accepted=true;d.eta_min=s.catcher.eta_min=eta;
+    hold.until=Date.now()+120000;
+    return d;
   }
 
   createDispatch(sessionId, callerPhone = '', address = '') {

@@ -3,13 +3,13 @@
 *{box-sizing:border-box}body{margin:0;background:#f5f3ea;color:#143f36;font:16px/1.45 "Segoe UI",Arial,sans-serif}main,header,footer{max-width:1220px;margin:auto;padding:0 4%}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header{height:86px}strong{font-size:27px;letter-spacing:-1.4px}small,label,.tag,li{font:600 12px/1.5 Consolas,monospace;letter-spacing:1px;text-transform:uppercase}.tag{background:#e5e6d8;border-radius:20px;padding:7px 14px}main{display:grid;grid-template-columns:2fr 3fr;gap:24px}section,aside{border:1px solid #ccd1c5;border-radius:23px;overflow:hidden;background:#fffef9}section{padding:clamp(20px,2.4vw,36px)}aside{background:#103c34;color:#eff5df;border:0;display:flex;flex-direction:column;--lime:#cff584}h1{font:normal clamp(36px,4vw,54px)/1.02 Georgia;letter-spacing:-1.8px;margin:20px 0 16px}p{margin:12px 0 20px}button,input,a{font:inherit;color:inherit}button,input,.cta{border:1px solid #cad3c9;border-radius:11px;padding:12px 14px;background:transparent;min-width:0}button,.cta{cursor:pointer;font-weight:600}button:hover,.cta:hover{box-shadow:inset 0 0 0 2px #78aa73}button:disabled{opacity:.6;cursor:default}.primary,.cta{display:block;width:100%;background:#174c40;color:white;border:none;text-align:center;text-decoration:none;margin:12px 0}.cta{background:#cff584;color:#143f36}input{width:100%}hr{border:0;border-top:1px solid #dedfd3;margin:24px 0}.muted,footer{color:#536c61;font-size:14px}footer{padding-top:20px;padding-bottom:24px}#pin{font:32px monospace;letter-spacing:4px}#heading{padding:24px 26px 14px}#heading small,aside label{color:#a6cebb}#stage{font:32px Georgia;margin-top:5px}svg{width:100%;display:block}#map{position:relative;background:#17493f;border-block:1px solid #407062}#map text{fill:#b8d4c6;font:bold 13px Arial;letter-spacing:1px;paint-order:stroke;stroke:#17493f;stroke-width:5}#route{stroke:var(--lime);stroke-width:4;fill:none;stroke-dasharray:8 6;animation:flow 2s linear infinite}@keyframes flow{to{stroke-dashoffset:-56}}@media(prefers-reduced-motion:reduce){#route{animation:none}}#ticket{padding:18px 26px;display:grid;grid-template-columns:1fr 1.4fr;gap:14px}b{display:block;font-size:19px}#history{margin:auto 26px 20px;padding:0;list-style:none}li{padding:9px 0;border-top:1px solid #38675b;letter-spacing:0;display:flex;justify-content:space-between;gap:8px}li:first-child{color:var(--lime)}#alarm{background:#ffe5d7;color:#802615;padding:18px}#answer{font:22px/1.32 Georgia;min-height:110px;margin:12px 0 20px}#caller{background:#eff1e7;border-radius:12px;padding:12px}#danger{color:#952c16;border-color:#e2b1a1;width:100%;margin-top:12px}.alarm{background:#61291e;--lime:#ffd6b0}.alarm #map{display:none}.alarm #history{margin-top:16px}.alarm #heading small,.alarm label{color:#f2c9bd}#proof{padding:12px 26px;background:var(--lime);color:#123f34;font-weight:bold}#proof a{display:block}#zone{text-transform:capitalize;color:var(--lime)}[hidden]{display:none!important} @media(max-width:780px){main{grid-template-columns:1fr;gap:12px}header{height:70px}footer{display:block}#heading{padding:18px}#ticket{padding:16px}#stage{font-size:26px}strong{font-size:23px}.tag{font-size:10px}#answer{min-height:0}h1{font-size:36px}}
 </style>
 <header><div class="row"><svg style="width:43px" viewBox="0 0 48 48"><rect width="48" height="48" rx="15" fill="#123e35"/><path d="M11 34H28Q38 34 35 27Q34 24 28 24H19Q10 24 13 17Q14 14 20 14H34" fill="none" stroke="#cff584" stroke-width="5" stroke-linecap="round"/><circle cx="33" cy="14" r="4.5" fill="#cff584"/><circle cx="34" cy="13" r="1" fill="#123e35"/></svg><strong>SnakeLine</strong></div><span class="tag">AU &nbsp; / &nbsp; Simulation only</span></header>
-<main><section>
+<main id="desk"><section>
 <div id="start"><small>Voice dispatch &nbsp; / &nbsp; 01</small><h1>A snake in<br>the kitchen.</h1><p>One caller. A risky request. A last-minute change of suburb. Take the call and see which decisions survive an interruption.</p>
 <button class="primary" id="run">Start guided drill &nbsp; →</button><div class="muted">Interactive · No microphone or call required</div>
 <hr><div id="phone"><label>Twilio phone demo · US number</label><div class="muted" role="status" id="ready">Checking the dispatch server…</div><a class="cta" href="tel:+12395108530">+1 239 510 8530</a><div class="muted">Call charges may apply. Use fictional details only. For live updates, get a code first, then key it in during the greeting.</div><button id="pair" style="margin-top:12px">Get pairing code</button><div id="pin"></div><div id="note" role="status"></div><div id="summary" hidden><hr><label>Phone session · Relay events</label><p id="stats"></p><button id="save">Save session report ↓</button><p class="muted">Decision time excludes speech recognition and playback. No audio or transcript is saved.</p></div></div>
 <div id="offline" hidden><a href="https://snakeline.onrender.com/">Open the phone demo online ↗</a></div>
 <form id="lookup"><hr><label for="ref">Find a phone receipt</label><div class="row"><input id="ref" placeholder="SNK-______" maxlength="14" required><button>Find</button></div><div id="help" role="status"></div></form></div>
-<div id="drill" hidden><div class="row"><small>Local drill</small><button id="reset">Restart ↺</button></div><p id="caller" hidden></p><small>SnakeLine</small><div id="answer" aria-live="polite"></div><button id="next" class="primary"></button><form id="custom"><label for="line">Or try your own reply</label><div class="row"><input placeholder="Type as the caller" required maxlength="300" id="line"><button>Send</button></div></form><button id="unknown" hidden>“I didn’t see the colour.”</button><div class="row" id="changes"  hidden style="margin-top:12px"><button id="move">It’s coming closer</button><button id="kids">My child is here</button></div><button id="danger">Interrupt · “She can’t breathe”</button><p class="muted" id="hint">Try changing suburbs before confirming. The drill uses the phone rules locally, without Vertex or Twilio.</p><a href="#" id="exit">Back to phone demo</a></div>
+<div id="drill" hidden><div class="row"><small>Local drill</small><button id="reset">Restart ↺</button></div><p id="caller" hidden></p><small>SnakeLine</small><div id="answer" aria-live="polite"></div><button id="next" class="primary"></button><form id="custom"><label for="line">Or try your own reply</label><div class="row"><input placeholder="Type as the caller" required maxlength="300" id="line"><button>Send</button></div></form><button id="unknown" hidden>“I didn’t see the colour.”</button><div class="row" id="changes"  hidden style="margin-top:12px"><button id="move">It’s coming closer</button><button id="kids">My child is here</button></div><button id="lost" style="margin-top:10px;width:100%" hidden>I’ve lost sight of it</button><button id="danger">Interrupt · “She can’t breathe”</button><p class="muted" id="hint">Try changing suburbs before confirming. The drill uses the phone rules locally, without Vertex or Twilio.</p><a href="#" id="exit">Back to phone demo</a></div>
 </section>
 <aside id="panel"><div id="heading"><div class="row"><small id="mode">Dispatch desk</small><small id="zone">Awaiting call</small></div><div id="stage" aria-live="polite">Ready for intake</div></div>
 <div id="map"><svg viewBox="0 0 600 282" role="img" aria-label="Illustrative service area, not GPS tracking">
@@ -21,7 +21,21 @@
 <path id="route"/><g id="marker" style="display:none" transform="translate(251 185)"><circle r="27" fill="#d2ff83" opacity=".16"/><circle r="14" fill="#d2ff83" opacity=".4"/><circle r="7" fill="#d2ff83" stroke="#113a30" stroke-width="3"/></g><text x="15" y="270" style="font:11px monospace">SCHEMATIC / NO GPS</text><path d="M559 44l9-24 9 24-9-6Z" fill="#f6f5de"/></svg></div>
 <div id="alarm" hidden>Emergency override · Dispatch blocked. No ambulance has been called. In Australia call 000.</div>
 <div id="ticket"><div><label>Priority</label><b id="priority">Unassessed</b></div><div><label>Simulated match</label><b id="match">Pending</b></div><div><label>Reported context</label><div id="context">—</div></div><div><label>Coverage</label><div id="cover">—</div></div></div>
+<a id="crewLink" hidden target="_blank" rel="noopener noreferrer" style="margin:0 26px 16px;color:#cef786;font-weight:600">Open responder desk ↗</a>
 <div id="proof" hidden></div><ul id="history"><li>Standing by <span>00</span></li></ul></aside></main>
+<div style="max-width:1220px;margin:18px auto 0;padding:0 4%">
+<section id="timeline" hidden style="padding:20px 26px">
+<div class="row"><small>Decision replay · <span id="count"></span></small><button id="play">Replay</button></div>
+<input type="range" aria-label="Decision step" id="scrub" min="0" max="0" step="1" value="0" style="accent-color:#174c40;padding:0;margin:16px 0">
+<div class="row" style="flex-wrap:wrap"><b id="moment"></b><small id="reason"></small></div><div id="why"></div><div class="muted" id="facts"></div>
+<div class="muted">Review only · Browser event times · No audio or transcript · Last 100 events</div>
+</section>
+<section id="crew" hidden style="max-width:590px;margin:auto"><small>Responder desk / fictional roster</small>
+<h1 id="job">Waiting for caller</h1><b id="unit">No active offer</b><p id="assignment"></p><div id="scene"></div>
+<div id="actions" hidden><button class="primary" id="take">Accept simulated job</button><button id="decline" style="width:100%">Decline and request backup</button>
+<form id="etaForm" hidden><hr><label for="etaValue">Revised estimate · minutes (5–180)</label>
+<div class="row"><input type="number" id="etaValue" required min="5" max="180" step="1"><button>Update ETA</button></div></form></div>
+<p id="message" class="muted">Keep the original desk open. No responder will be sent.</p></section></div>
 <footer><span>Training simulation. No responder will be sent.</span><span>Australian emergency? Call <b style="display:inline">000</b> now.</span></footer>
 <script>
 const EMERGENCY_SCRIPT = 'In Australia, hang up and call triple zero, 000, now. Ask for an ambulance. Elsewhere call your local emergency number. Do not wait for a catcher. If unresponsive and not breathing normally, start CPR and follow the operator. For a suspected snake bite, keep still. For a bitten limb, apply a firm pressure bandage and immobilise it with a splint. Do NOT use a tourniquet. Do not wash, cut or suck the bite.';
@@ -122,6 +136,7 @@ class SnakeEngine {
     if (s.dispatch) return s.dispatch;
     s.catcher = null;
     s.state = 'assessed';
+    s.lastFeatures={...features};
     s.assessment = { level, suspected: rule?.suspected || 'unidentified — treat as venomous', features: f };
     return {
       status: 'assessed', risk_level: level,
@@ -142,7 +157,7 @@ class SnakeEngine {
     const all = this.db.prepare('SELECT * FROM catchers').all();
     const matched = all.filter((c) => q && c.suburbs.split(/ (?!(?:hill|cook|crossing)\b)/).includes(q));
     if (!matched.length) return {error:'Outside demo coverage'};
-    const eligible = c => c.venomous && !(this.holds.get(c.id)?.until > Date.now());
+    const eligible = c => c.venomous && !s.declined?.has(c.id) && !(this.holds.get(c.id)?.until > Date.now());
     const local = matched.filter(eligible);
     const metro = matched[0].region.split('-')[0];
     const pool = local.length ? local : all.filter(c => eligible(c) && c.region.split('-')[0] === metro);
@@ -155,6 +170,26 @@ class SnakeEngine {
       eta_min: c.eta_min, licensed_venomous: !!c.venomous,
       matched_suburb: !!local.length, coverage:s.coverage,
       next_step: 'Confirm the address with the caller, then call create_dispatch.' };
+  }
+
+  responder(id,action,receipt,eta){
+    const s=this.sessions.get(id);
+    if(!s?.dispatch||s.state!=='dispatched'||s.dispatch.receipt_path!==receipt)return;
+    const d=s.dispatch;
+    if(action==='decline'&&!d.accepted){
+      (s.declined??=new Set()).add(s.catcher.id);
+      this.withdraw(id);
+      this.assessRisk(id,s.lastFeatures||{});
+      return this.findCatcher(id,s.suburb);
+    }
+    const hold=this.holds.get(s.catcher.id);
+    if(hold?.owner!==id||hold.until<=Date.now())return;
+    if(action==='accept'&&!d.accepted)eta=s.catcher.eta_min;
+    else if(action!=='eta'||!d.accepted||!Number.isInteger(eta)||eta<5||eta>180||eta===s.catcher.eta_min)return;
+    this.db.prepare("UPDATE dispatches SET state='accepted',eta_min=? WHERE id=? AND state!='cancelled'").run(eta,d.dispatch_id);
+    d.accepted=true;d.eta_min=s.catcher.eta_min=eta;
+    hold.until=Date.now()+120000;
+    return d;
   }
 
   createDispatch(sessionId, callerPhone = '', address = '') {
@@ -199,11 +234,32 @@ class Call {
     Object.assign(this,{engine,id,send,classify,stage:'screen',seq:0,features:{}});
   }
   stop(){ this.seq++; this.controller?.abort(); }
-  close(){this.stop();this.engine.sessions.delete(this.id);}
+  close(){this.closed=true;this.stop();this.engine.sessions.delete(this.id);}
+  respond({action,receipt,eta}){
+    if(this.stage!=='done'||this.closed||this.busy||this.partial||!this.receipt||receipt!==this.receipt)return false;
+    const result=this.engine.responder(this.id,action,receipt,eta);
+    if(!result)return false;
+    const s=this.engine.session(this.id);
+    const decline=action==='decline';
+    if(decline){
+      this.receipt=null;
+      this.stage=result.error?'location':'confirm';
+      this.question=result.error?'The match declined. I cancelled the reference. No backup is available. Which other demo suburb?':
+        'The match declined. Old reference cancelled. Backup is '+s.catcher.name+', about '+s.catcher.eta_min+' minutes. Confirm twelve Wattlebird Lane, '+this.place+' again?';
+      if(result.error)this.place=this.remembered=null;
+    }
+    const decision=decline?'Declined · reference cancelled':action==='accept'?'Responder accepted':'ETA updated';
+    const text=decline?this.question:'Simulation only. '+s.catcher.name+(action==='accept'?' accepted. Estimate, ':' updated the estimate to ')+s.catcher.eta_min+' minutes. No one is coming.';
+    this.send({stage:this.stage,prior:'done',text,decision,source:'responder',ms:0,priority:this.priority,
+      place:this.place,catcher:s.catcher?.name,coverage:s.catcher?s.coverage:undefined,eta:s.catcher?.eta_min,
+      receipt:this.receipt,revoked:decline?receipt:undefined,accepted:!!s.dispatch?.accepted,evidence:this.evidence});
+    return true;
+  }
   async receive(msg){
     if(msg.type==='interrupt'){this.stop();return;}
     if(msg.type!=='prompt')return;
     const t=String(msg.voicePrompt||'').trim().toLowerCase().replaceAll('\u2019',"'").replace(/\s+/g,' ');
+    this.partial=msg.last===false;
     const start=performance.now();
     if(this.stage==='emergency' && (msg.last===false||this.partialAlarm)){
       if(msg.last!==false)this.partialAlarm=false;
@@ -216,12 +272,15 @@ class Call {
       const session=this.engine.session(this.id);
       const match=session.catcher;
       const coverage=match&&stage!=='emergency'?session.coverage:undefined;
-      this.send({stage,text,receipt,revoked,prior,coverage,priority:stage==='emergency'?'Emergency':this.priority,place:this.place,
-        evidence:[this.features.indoors&&'Indoors',this.features.kids_or_pets_present&&'Children or pets',this.features.pattern&&'Bands',this.features.colour].filter(Boolean).join(' / ')||'Unconfirmed',
+      this.evidence=[this.scene?.exit,this.scene?.visibility,this.scene?.people,this.scene?.pet,this.scene?.zone,
+        this.features.indoors&&'Indoors',this.features.kids_or_pets_present&&!this.scene?.people&&!this.scene?.pet&&'Children or pets',
+        this.features.pattern&&'Bands',this.features.colour].filter(Boolean).join(' / ')||'Unconfirmed';
+      this.send({stage,text,receipt:receipt||(stage==='done'?this.receipt:undefined),revoked,prior,coverage,accepted:stage==='done'&&!!session.dispatch?.accepted,priority:stage==='emergency'?'Emergency':this.priority,place:this.place,
+        evidence:this.evidence,modelFacts:this.modelFacts,
         catcher:stage==='emergency'?null:match?.name,eta:stage==='emergency'?undefined:match?.eta_min,
         decision:decision||(stage==='emergency'?'Emergency lock':source==='blocked'?'Unsafe request blocked':stage==='done'?'Receipt active':stage==='confirm'?'Awaiting confirmation':'Intake'),ms:Math.round(performance.now()-start),source});
     };
-    let source='rules';
+    let source='rules';this.modelFacts=undefined;
     const emergency=()=>{
       this.stop();
       this.partialAlarm=msg.last===false;
@@ -242,12 +301,54 @@ class Call {
       this.receipt=null;this.place=null;this.engine.session(this.id).catcher=null;
       this.needsRecheck=false;
     };
+    const scene=this.scene??={};
+    const blocked=/\b(?:trapped|cornered|can't (?:get out|leave|escape)|cannot (?:get out|leave|escape)|(?:exit|doorway|door|way out|path) (?:is |was )?blocked|block(?:ing|s|ed) (?:my |the |our )?(?:only )?(?:exit|door|doorway|way out|path)|between (?:me|us) and (?:the |my )?(?:door|exit))\b/.test(t);
+    const missing=/\b(?:lost (?:sight|track) of (?:it|the snake)|can(?:not|'?t) see (?:it|the snake) (?:any ?more|now)|don't know where (?:it|the snake) is|disappeared|no longer visible|last (?:saw|seen).{0,26}(?:hours?|yesterday))\b/.test(t);
+    const child=/\b(?:children|kids?|son|daughter|toddler|baby|child)\b/.test(t);
+    const pet=/\b(?:pets?|dogs?|cats?|puppy)\b/.test(t);
+    const separated=/\b(?:still (?:in|inside|there)|alone with|in there with|in the same room|beside (?:it|the snake)|next to (?:it|the snake)|near (?:it|the snake)|chasing (?:it|the snake)|with the snake|ran (?:in|inside)|hasn't got out)\b/.test(t);
+    const zone=t.match(/\b(?:kitchen|garage|bedroom|bathroom|laundry|hallway|garden|yard|patio|shed|lounge|pantry)\b/g)?.at(-1);
+    const moved=!!zone&&zone!==scene.zone&&/\b(?:moved|slithered|went|now|got into|came into|heading)\b/.test(t);
+    if(zone)scene.zone=zone;
+    if(moved&&['observe','location','confirm','done'].includes(this.stage)){
+      if(!['garden','yard','patio'].includes(zone))this.features.indoors=true;
+      this.features.exposureChange=true;this.priority='High';
+    }
+    const peopleSafe=/\b(?:kids?|child|children|son|daughter|baby|everyone) (?:is |are )?(?:safe|outside|away|in another room|behind a closed door)\b/.test(t);
+    const petSafe=/\b(?:dog|cat|puppy|pets?) (?:is |are )?(?:safe|outside|away|in another room|behind a closed door)\b/.test(t);
+    if(child)scene.people=peopleSafe&&!separated?'Child reported safe':separated?'Child exposed':'Child reported';
+    if(pet)scene.pet=petSafe&&!separated?'Pet reported safe':separated?'Pet exposed':'Pet reported';
+    if(child||pet)this.features.kids_or_pets_present=true;
+    if(blocked)scene.exit='Exit blocked';
+    if(missing)scene.visibility='Location unknown';
+    if((child||pet)&&separated)scene.separated=true;
+    if(this.stage!=='screen'&&(blocked||missing||scene.exit||scene.visibility||scene.separated)){
+      const allSafe=/\b(?:everyone|all of us|we(?:'re| are)? all|both of us) (?:is |are )?(?:safe|outside|away|well away|safely away)\b/.test(t)&&!/\b(?:not|except|but|still|unsafe)\b/.test(t);
+      const visible=/\b(?:can see (?:it|the snake) (?:again )?from (?:here|a safe distance)|visible again from (?:here|a safe distance))\b/.test(t);
+      if(visible&&!missing)scene.visibility=null;
+      if(allSafe&&!blocked&&!separated&&!missing){
+        scene.exit=null;scene.separated=false;
+        if(scene.people)scene.people='Child reported safe';
+        if(scene.pet)scene.pet='Pet reported safe';
+      }
+      if(scene.exit||scene.visibility||scene.separated){
+        withdraw();this.features.exposureChange=true;this.priority='High';
+        decision=scene.exit?'Exit blocked':scene.separated?'Exposure unresolved':'Sighting lost';
+        return ask('hold',(revoked?'Reference cancelled. ':'')+(scene.exit||scene.separated?
+          'Keep away. Do not cross its path or go back. If in immediate danger in Australia, call triple zero now. Is everyone safely away?':
+          'I paused the simulation. Stay away and do not look for it. We can only resume if it is already visible from safety.'));
+      }
+      if(this.stage==='hold'){
+        decision='Safety recheck';
+        return ask('distance','Before we continue, are you all safely away?');
+      }
+    }
     const danger=/\b(?:under my chair|in front of me|behind me|on my foot|next to me|beside me|coming towards? (?:me|us|my)|not safe|right here|right by me|at my feet|too close|right next to|at the door|moving towards?|coming closer|near (?:my|the) (?:child|kids?|dog|cat|baby|son|daughter))\b/.test(t);
-    if(danger&&['observe','location','confirm','done'].includes(this.stage)){
+    if((danger||moved)&&['observe','location','confirm','done'].includes(this.stage)){
       withdraw();
       if(/\b(?:child|kids?|baby|son|daughter|dog|cat|pet)\b/.test(t))this.features.kids_or_pets_present=true;
       this.priority='High';this.features.exposureChange=true;
-      decision=revoked?'Reference cancelled':'Distance changed';
+      decision=revoked?'Reference cancelled':moved?'Snake moved':'Distance changed';
       this.question=(revoked?'Simulation cancelled. ':'')+'Keep well away. If in immediate danger in Australia call triple zero. Are you safely away?';
       return emit('distance',this.question);
     }
@@ -263,19 +364,24 @@ class Call {
     let info={};
     if(this.stage==='done'&&/^(?:what(?:'s| is) (?:my|the) (?:number|code|reference)|repeat (?:the |my )?(?:number|code|reference)|say that more slowly)[.?! ]*$/.test(t))
       return emit('done',this.question,this.receipt);
+    if(this.stage==='done'&&/^(?:eta|what is the eta|how long|status|who accepted)[.?! ]*$/.test(t)){
+      const d=this.engine.session(this.id).dispatch;
+      return emit('done','Simulation only. '+d.catcher_name+(d.accepted?' accepted. ':' has not accepted yet. ')+d.eta_min+' minutes estimated. No one is coming.',this.receipt);
+    }
     if(this.stage==='done'&&/^(?:is (?:anyone|someone|a catcher) coming|how (?:long|far away)|when will (?:they|he|she) (?:arrive|get here))[.?! ]*$/.test(t))
       return emit('done','No one is coming. This is a simulation only. Keep well away. In an Australian emergency call triple zero.',this.receipt);
     const manualConfirm=this.needsRecheck&&this.stage==='confirm'&&/^confirm simulation[.! ]*$/.test(t);
     this.needsRecheck=false;
     const fastAnswer=/^(?:yes|yeah|yep|no|nope|correct|confirmed|yes please|that is correct|that's right|confirm|no one was bitten|nobody was bitten)[.! ]*$/.test(t);
     if(this.classify && !manualConfirm && (!fastAnswer||this.stage==='confirm') && ['screen','distance','observe','location','confirm','done'].includes(this.stage)){
-      this.controller=new AbortController();
+      this.busy=turn;this.controller=new AbortController();
       const signal=AbortSignal.any([this.controller.signal,AbortSignal.timeout(this.stage==='confirm'?3200:1800)]);
       try{
         info=await Promise.race([this.classify(t,signal,this.stage),new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(Error('stop')),{once:true}))])||{};
         source='vertex';
-      }catch{source='fallback';}
+      }catch{source='fallback';}finally{if(this.busy===turn)this.busy=null;}
       if(turn!==this.seq)return;
+      if(source==='vertex')this.modelFacts=['emergency','unsafe','distressed','indoors','kids'].filter(k=>info[k]===true).concat(/^(brown|tan|green|black|copper|grey|olive|dark|yellow)$/.test(info.colour)?[String(info.colour)]:[]);
       if(info.emergency===true)return emergency();
       if(info.unsafe===true){source='blocked';return block();}
     }
@@ -316,6 +422,11 @@ class Call {
       if(/^(yes|yeah|maybe|possibly|i think so|not sure|unsure)\b/.test(t))return emergency();
       if(!/^(?:nah[,.! ]*$|no[,.! ]*$|no[,. ]+(?:we|i|they|he|she|nobody|no one|everyone|there|just|it|all)\b|nope\b|negative\b)|\b(?:nobody|no one|everyone is fine|everyone's okay|no injuries|no bites|not bitten|we're all fine|we are all fine|everyone is okay|everyone is alright|everyone is all right)\b/.test(t))
         return ask('screen','First, is anyone possibly bitten or having trouble breathing? Please say yes or no.');
+      if(scene.exit||scene.visibility||scene.separated){
+        this.priority='High';this.features.exposureChange=true;
+        decision=scene.exit?'Exit blocked':scene.separated?'Exposure unresolved':'Sighting lost';
+        return ask('hold','Stay away. Do not cross its path or search for it. If in immediate danger in Australia call triple zero now. Is everyone safely away?');
+      }
       return ask('distance',(info.distressed===true||/\b(?:panic\w*|terrified|scared|shaking|freaking out)\b/.test(t)?"I'm here. One step at a time. ":'')+'Keep children and pets away. Are you safely away from the snake?');
     }
     if(this.stage==='distance'){
@@ -382,13 +493,14 @@ const records=new Map();
 const memory={prepare(sql){return {
  all:()=>roster,get:id=>records.get(id),
  run(id,session,phone,suburb,level,species,catcher,name,eta){
- if(sql.startsWith('UPDATE'))records.get(id).cancelled=true;
+ if(sql.includes("SET state='accepted'"))Object.assign(records.get(session),{eta:id,accepted:true});
+ else if(sql.startsWith('UPDATE'))records.get(id).cancelled=true;
  else records.set(id,{name,eta});
  }
 }}};
 
 const el=id=>document.getElementById(id);
-const titles={screen:'Check for injury',distance:'Confirm safe distance',observe:'Recall the sighting',location:'Locate the caller',confirm:'Verify the match',done:'Simulation complete',emergency:'Call 000 in Australia'};
+const titles={screen:'Check for injury',distance:'Confirm safe distance',observe:'Recall the sighting',location:'Locate the caller',confirm:'Verify the match',hold:'Dispatch paused',done:'Simulation reference issued',emergency:'Call 000 in Australia'};
 let active,ws,step,proof,events=0;
 const local=location.protocol!=='https:';
 el('offline').hidden=!local;el('phone').hidden=el('lookup').hidden=local;
@@ -405,15 +517,100 @@ if(!local){
  document.addEventListener('visibilitychange',checkDesk);
  setInterval(checkDesk,240000);
 }
+// The responder capability is scoped to this call. Fragments never reach HTTP logs.
+const historySteps=[];
+let lastState,bridge,startedAt=Date.now(),playTimer;
+const teamPage=/^#(live|local)-([0-9a-f-]{36})$/.exec(location.hash||'');
+function setupTeam(fragment){
+ if(!fragment||!el('crewLink').setAttribute)return;
+ el('crewLink').href=location.pathname+'#'+fragment;
+ el('crewLink').hidden=false;
+}
+function startTeam(){
+ if(typeof BroadcastChannel==='undefined'||typeof window==='undefined')return;
+ bridge?.postMessage({type:'ended'});bridge?.close();
+ const key='local-'+crypto.randomUUID();
+ bridge=new BroadcastChannel(key);
+ bridge.onmessage=({data})=>{
+   if(data?.type==='hello')bridge.postMessage(lastState);
+   else if(!data||!active.respond(data))bridge.postMessage({type:'refused'});
+ };
+ setupTeam(key);
+}
+function teamClient(){
+ const [fragment,kind,id]=teamPage;
+ el('desk').hidden=el('timeline').hidden=true;
+ el('crew').hidden=false;
+ document.title='SnakeLine · Responder';
+ let socket,send,current;
+ const stop=()=>{
+   el('actions').hidden=true;el('job').textContent='Session closed';
+   el('message').textContent='Return to the paired desk for a new session.';
+ };
+ function update(r){
+   if(!r||r.type==='ended')return stop();
+   if(r.type==='refused'){el('message').textContent='Update refused. Check the latest offer and session status.';return}
+   if(!r.stage)return;
+   current=r;
+   const open=r.stage==='done'&&!!r.receipt;
+   el('actions').hidden=!open;
+   el('take').hidden=el('decline').hidden=!!r.accepted;
+   el('etaForm').hidden=!r.accepted;
+   el('job').textContent=r.stage==='emergency'?'Emergency lock':r.revoked?'Offer withdrawn':open?(r.accepted?'Accepted':'New offer'):'Waiting for confirmation';
+   el('unit').textContent=open?r.catcher+' · '+r.place+' · '+r.eta+' min':'No active offer';
+   el('assignment').textContent=open?r.receipt.slice(9)+'  /  '+r.priority+' priority':r.revoked?r.revoked.slice(9)+'  /  Cancelled':'';
+   el('message').textContent=open?'Simulated job only. Do not travel.':r.decision||'Waiting for the next update.';
+   el('scene').textContent=r.evidence||'';
+   if(open)el('etaValue').value=r.eta;
+ }
+ if(kind==='local'){
+   socket=new BroadcastChannel(fragment.slice(1));send=m=>socket.postMessage(m);
+   socket.onmessage=e=>update(e.data);send({type:'hello'});
+ }else{
+   socket=new WebSocket('wss://'+location.host+'/responder');
+   socket.onopen=()=>socket.send(id);socket.onmessage=e=>update(JSON.parse(e.data));
+   socket.onclose=stop;send=m=>{if(socket.readyState===1)socket.send(JSON.stringify(m))};
+ }
+ const command=action=>{if(current?.stage==='done')send({action,receipt:current.receipt,eta:Number(el('etaValue').value)})};
+ el('take').onclick=()=>command('accept');el('decline').onclick=()=>command('decline');
+ el('etaForm').onsubmit=e=>{e.preventDefault();command('eta')};
+}
+function review(i){
+ const r=historySteps[i];if(!r)return;
+ el('scrub').value=i;el('count').textContent=(i+1)+' / '+historySteps.length+'  ·  +'+r.at+'s';
+ el('moment').textContent=r.decision==='Intake'?titles[r.stage]:r.decision;
+ el('why').textContent=[r.priority,r.evidence,r.place,r.catcher,r.eta?r.eta+' min':'',r.revoked?'Cancelled '+r.revoked.slice(9):r.receipt?r.receipt.slice(9):''].filter(Boolean).join('  ·  ')||'Screening before dispatch';
+ el('reason').textContent=r.source==='responder'?'Responder action':r.source==='blocked'?'Safety refusal':r.source==='fallback'?'Classifier unavailable · rules applied':r.source==='twilio'?'Twilio interruption':r.source==='vertex'?'Vertex → rules':'Rules';
+ el('facts').textContent=Array.isArray(r.modelFacts)?'Classifier flags · '+(r.modelFacts.join(', ')||'none'):'';
+}
+function capture(r){
+ if(!el('scrub').setAttribute)return;
+ if(!historySteps.length)startedAt=Date.now();
+ historySteps.push({...r,at:((Date.now()-startedAt)/1000).toFixed(1)});
+ if(historySteps.length>100)historySteps.shift();
+ el('timeline').hidden=false;
+ el('scrub').max=historySteps.length-1;
+ if(!playTimer)review(historySteps.length-1);
+}
+function pauseReplay(){clearInterval(playTimer);playTimer=null;el('play').textContent='Replay'}
+el('scrub').oninput=e=>{pauseReplay();review(Number(e.target.value))};
+el('play').onclick=()=>{
+ if(playTimer)return pauseReplay();
+ let i=0;review(i);el('play').textContent='Pause';
+ playTimer=setInterval(()=>{if(++i>=historySteps.length)return pauseReplay();review(i)},1600)
+};
+if(teamPage)teamClient();
+
 function logEvent(name,detail){
  const li=document.createElement('li'),span=document.createElement('span');
  li.textContent=String(++events).padStart(2,'0')+'  '+name;span.textContent=detail;li.append(span);
  const list=el('history');if(events===1)list.replaceChildren();list.prepend(li);if(list.children.length>3)list.lastChild.remove()
 }
 function render(r){
+ lastState=r;bridge?.postMessage(r);capture(r);
  const alarm=r.stage==='emergency';
  el('panel').className=alarm?'alarm':'';el('alarm').hidden=!alarm;
- el('stage').textContent=r.source==='blocked'?'Unsafe request blocked':r.decision==='Priority raised'?'Priority raised to high':titles[r.stage];
+ el('stage').textContent=r.stage==='done'&&r.accepted?'Responder accepted':r.source==='blocked'?'Unsafe request blocked':r.decision==='Priority raised'?'Priority raised to high':titles[r.stage];
  el('zone').textContent=alarm?'Locked':r.place||'Suburb pending';
  el('priority').textContent=r.priority||'Unassessed';el('context').textContent=r.evidence||'—';
  el('match').textContent=alarm?'Blocked':r.catcher?r.catcher+' · '+r.eta+' min':'Pending';
@@ -431,15 +628,15 @@ function render(r){
  logEvent(r.decision==='Intake'?titles[r.stage]:r.decision,r.source+(active?'':' · '+r.ms+' ms logic'));
  if(!active)return;
  el('unknown').hidden=r.stage!=='observe';
- el('changes').hidden=!['confirm','done','location'].includes(r.stage);
+ el('lost').hidden=el('changes').hidden=!['confirm','done','location'].includes(r.stage);
  el('answer').textContent=r.text;
- const suggestions={screen:'No one was bitten. It’s in the kitchen.',distance:'Yes, we are outside.',observe:step.photo?'It was brown, about a metre long.':'Should I get closer for a photo?',location:'Carlton',confirm:r.place==='carlton'&&!step.corrected?'Sorry, I meant Preston.':'Yes',done:'Repeat'};
+ const suggestions={hold:r.evidence?.includes('Location unknown')?'I can see it again from here.':'Everyone is safely away.',screen:'No one was bitten. It’s in the kitchen.',distance:'Yes, we are outside.',observe:step.photo?'It was brown, about a metre long.':'Should I get closer for a photo?',location:'Carlton',confirm:r.source!=='responder'&&r.place==='carlton'&&!step.corrected?'Sorry, I meant Preston.':'Yes',done:'Repeat'};
  step.next=suggestions[r.stage];el('next').textContent='Say “'+step.next+'” →';
  el('next').hidden=el('custom').hidden=el('danger').hidden=alarm;
  el('hint').textContent=alarm?'The emergency lock is permanent for this session. Restart to try another call.':r.stage==='done'?'Try the emergency interruption now. Watch the reference get cancelled.':'Local rules only. Try changing suburb or asking for a close-up photo.';
 }
 function start(){
- active?.close();records.clear();step={};proof=null;events=0;
+ pauseReplay();historySteps.length=0;active?.close();records.clear();startTeam();step={};proof=null;events=0;
  el('start').hidden=true;el('drill').hidden=false;el('proof').hidden=el('caller').hidden=true;el('mode').textContent='Local drill';
  active=new Call(new SnakeEngine(memory),'drill',render);
  render({stage:'screen',text:greeting,decision:'Intake',source:'rules'})
@@ -453,6 +650,7 @@ el('custom').onsubmit=e=>{e.preventDefault();reply(el('line').value);el('line').
 el('unknown').onclick=()=>reply("I didn't see the colour.");
 el('move').onclick=()=>reply("It's coming closer");
 el('kids').onclick=()=>reply("My child is here");
+el('lost').onclick=()=>reply('I have lost sight of it');
 el('danger').onclick=()=>{active.receive({type:'interrupt'});reply('She cannot breathe')};
 el('exit').onclick=e=>{e.preventDefault();location.reload()};
 el('pair').onclick=()=>{
@@ -462,9 +660,9 @@ el('pair').onclick=()=>{
  ws.onmessage=e=>{
  const r=JSON.parse(e.data);
  if(r.type==='pin'){el('pin').textContent=r.pin;el('note').textContent='Valid for 3 minutes. Call now and enter the code during the greeting. Press * to clear a partial code.';el('pair').disabled=false;el('pair').textContent='Reset'}
- if(r.type==='paired'){el('mode').textContent='Paired call';el('pin').textContent='Connected';el('note').textContent='Only structured call events are displayed.'}
+ if(r.type==='paired'){if(r.invite)setupTeam('live-'+r.invite);el('mode').textContent='Paired call';el('pin').textContent='Connected';el('note').textContent='Only structured call events are displayed.'}
  if(r.type==='state')render(r);
- if(r.type==='interrupt')logEvent('Caller interrupted','Twilio');
+ if(r.type==='interrupt'){logEvent('Caller interrupted','Twilio');capture({decision:'Caller interrupted',source:'twilio'})}
  if(r.type==='summary'){
    const data=r.report;
    el('summary').hidden=false;
@@ -476,7 +674,7 @@ el('pair').onclick=()=>{
  }
  if(r.type==='ended')el('mode').textContent='Call ended';
  };
- ws.onclose=()=>{el('pin').textContent='';el('note').textContent='Connection closed. Reset to pair again.';el('pair').disabled=false;el('pair').textContent='Reset';el('mode').textContent=el('summary').hidden?'Disconnected':'Call ended'}
+ ws.onclose=()=>{el('crewLink').hidden=true;el('pin').textContent='';el('note').textContent='Connection closed. Reset to pair again.';el('pair').disabled=false;el('pair').textContent='Reset';el('mode').textContent=el('summary').hidden?'Disconnected':'Call ended'}
 };
 el('lookup').onsubmit=e=>{e.preventDefault();const code=el('ref').value.toUpperCase().replace(/[- ]/g,'').replace(/^SNK/,'');if(!/^[A-F0-9]{6}$/.test(code)){el('help').textContent='Enter six digits or letters A–F after SNK.';return}location.href='/receipt/SNK-'+code};
 </script></html>

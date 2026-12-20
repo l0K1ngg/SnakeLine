@@ -9,7 +9,8 @@ const records=new Map();
 const memory={prepare(sql){return {
  all:()=>roster,get:id=>records.get(id),
  run(id,session,phone,suburb,level,species,catcher,name,eta){
- if(sql.startsWith('UPDATE'))records.get(id).cancelled=true;
+ if(sql.includes("SET state='accepted'"))Object.assign(records.get(session),{eta:id,accepted:true});
+ else if(sql.startsWith('UPDATE'))records.get(id).cancelled=true;
  else records.set(id,{name,eta});
  }
 }}};
@@ -37,6 +38,7 @@ const page=read('desk.html').split("if(location.hostname===")[0]
 new Script(page.split('<script>')[1].split('</script>')[0]);
 writeFileSync(new URL('../SnakeLine.html',import.meta.url),page);
 const desk=readFileSync(new URL('./console.html',import.meta.url),'utf8')
+ .replace('/*TEAM*/',()=>readFileSync(new URL('./team.js',import.meta.url),'utf8'))
  .replace('/*CORE*/',()=>core+'\n'+adapter.split('const engine=')[0]);
 new Script(desk.split('<script>')[1].split('</script>')[0]);
 writeFileSync(new URL('../src/dispatch.html',import.meta.url),desk);

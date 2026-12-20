@@ -16,6 +16,12 @@ Imagine you are outside, the snake is inside and nobody has been bitten. You say
 
 Now imagine that, just after receiving a reference, you hear someone gasping. The usual goal of a dispatcher is to finish the booking. Here the right outcome is to cancel it. SnakeLine locks the session, revokes the reference and gives a fixed emergency message. It cannot call an ambulance or send a real responder.
 
+A second participant can play the responder. Declining cancels the old reference. A replacement needs a fresh confirmation. Acceptance and revised travel estimates reach the caller and the desk. A review slider lets judges revisit the decision sequence without reissuing commands.
+
+## Field context
+
+Brimbank’s published summer FAQ identified an unknown snake location as a reason its local service could not send a catcher. Our simulator pauses when the caller loses sight of the snake. The team does not ask anyone to search. This choice is informed by published workflows and has not been validated through operator interviews. See the source review in the repository.
+
 ## How we built it
 
 Twilio Programmable Voice sends the inbound call to a signed Node.js webhook. ConversationRelay carries speech prompts, keypad input and interruptions over a WebSocket. A short reply such as “no” can take a direct path. For complex turns, Gemini on Vertex AI returns structured observations. The application chooses the spoken wording and controls every state change.

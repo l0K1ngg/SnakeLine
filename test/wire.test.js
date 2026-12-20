@@ -33,7 +33,7 @@ test('loopback phone, keypad, desk, drop, restore and cancellation',{timeout:500
  };
  let line=await phone('initial');
  for(const digit of pin)line.write({type:'dtmf',digit});
- assert.equal((await desk.read()).type,'paired');
+ const paired=await desk.read();assert.equal(paired.type,'paired');assert.ok(paired.invite);
  const say=async voicePrompt=>{
   line.write({type:'prompt',voicePrompt,last:true});
   const answer=await line.read();assert.equal(answer.type,'text');
@@ -48,7 +48,20 @@ test('loopback phone, keypad, desk, drop, restore and cancellation',{timeout:500
  line=await phone('reconnect');
  const r=await say('yes');assert.equal(r.stage,'done');
  assert.equal((await say('repeat')).receipt,r.receipt);
+ const worker=open('/responder',{Origin:'https://local.example'});await once(worker,'open');
+ worker.send(paired.invite);
+ const offer=await worker.read();assert.equal(offer.receipt,r.receipt);assert.ok(!offer.text);
+ const copy=open('/responder',{Origin:'https://local.example'});await once(copy,'open');
+ copy.send(paired.invite);assert.equal((await once(copy,'close'))[0],1008);
+ worker.write({action:'accept',receipt:r.receipt});
+ assert.match((await line.read()).token,/accepted/);
+ assert.equal((await desk.read()).accepted,true);assert.equal((await worker.read()).accepted,true);
+ worker.write({action:'eta',eta:42,receipt:r.receipt});
+ assert.match((await line.read()).token,/42 minutes/);assert.equal((await desk.read()).eta,42);
+ assert.equal((await worker.read()).eta,42);
  assert.equal((await say('she cannot breathe')).stage,'emergency');
+ assert.equal((await worker.read()).revoked,r.receipt);
+ worker.write({action:'eta',eta:32,receipt:r.receipt});assert.equal((await worker.read()).type,'refused');
  assert.equal(engine.getReceipt(r.receipt.slice(9)).state,'cancelled');
  line.terminate();
  const {report}=await desk.read();

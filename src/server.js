@@ -38,14 +38,14 @@ const server=createServer(async(req,res)=>{
   if(/^\/receipt\/SNK-[A-Z0-9]{6}$/.test(req.url)){
     const d=engine.getReceipt(req.url.slice(9));
     if(!d)return end(404,'Reference not found or expired.');
-    if(req.headers?.accept==='application/json')return end(200,JSON.stringify({state:d.state}),'application/json');
+    if(req.headers?.accept==='application/json')return end(200,JSON.stringify({state:d.state,eta:d.eta_min}),'application/json');
     const cancelled=d.state==='cancelled';
     const card=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>SnakeLine · Simulation receipt</title>
     <style>body{background:#113e35;color:#153f36;font:17px/1.5 system-ui;margin:7vh auto;padding:18px;max-width:470px}main{background:#fffdf5;border-radius:22px;padding:8%}small{font:bold 13px monospace;letter-spacing:2px}h1{font:clamp(30px,8vw,50px) monospace;margin:24px 0;padding:18px 0;border-block:2px dashed #b7cbbc}b{color:${cancelled?'#982e16':'#154939'}}a{display:block;background:#cff584;padding:12px;text-align:center;text-decoration:none;color:inherit;border-radius:12px}</style>
-    <main><small>SNAKELINE / SIMULATION ONLY</small><h1>${d.id}</h1><b>${cancelled?'Cancelled · Situation changed':'Simulated match · '+d.catcher_name}</b>
+    <main><small>SNAKELINE / SIMULATION ONLY</small><h1>${d.id}</h1><b>${cancelled?'Cancelled · Situation changed':(d.state==='accepted'?'Simulation accepted · ':'Awaiting responder · ')+d.catcher_name}</b>
     ${cancelled?'':'<p>Estimated travel time · '+d.eta_min+' minutes<br>Fictional roster and address</p>'}
     <p>No real responder has been sent. In an Australian emergency call 000.</p><a href="/">Return to SnakeLine</a></main>`;
-    return end(200,card+(d.state==='cancelled'?'':'<script>let checks=0;const timer=setInterval(async()=>{if(++checks>100)clearInterval(timer);try{const res=await fetch(location.href,{headers:{Accept:"application/json"}});if(res.ok&&(await res.json()).state==="cancelled")location.reload()}catch{}},3000)</script>'),'text/html');
+    return end(200,card+(d.state==='cancelled'?'':'<script>let checks=0;const timer=setInterval(async()=>{if(++checks>100)clearInterval(timer);try{const res=await fetch(location.href,{headers:{Accept:"application/json"}});if(res.ok){const r=await res.json();if(r.state!=="'+d.state+'"||r.eta!=='+d.eta_min+')location.reload()}}catch{}},3000)</script>'),'text/html');
   }
   const drill=req.url.match(/^\/caller\/(\d{1,2})\/(\d{6})$/);
   if(drill&&['GET','POST'].includes(req.method)){
@@ -61,6 +61,9 @@ const server=createServer(async(req,res)=>{
   end(404,'Not found');
 });
 server.on('upgrade',(req,socket,head)=>{
+  if(host&&req.url==='/responder'&&req.headers.origin==='https://'+host){
+    return wss.handleUpgrade(req,socket,head,ws=>pairing.join(ws));
+  }
   if(host&&req.url==='/pair'&&req.headers.origin==='https://'+host){
     return wss.handleUpgrade(req,socket,head,ws=>pairing.issue(ws));
   }
@@ -69,7 +72,7 @@ server.on('upgrade',(req,socket,head)=>{
   wss.handleUpgrade(req,socket,head,ws=>{
     function create(){
 
-      const metrics=new RelayMetrics(),channel=pairing.channel(metrics),trace=randomUUID(),began=performance.now();
+      const metrics=new RelayMetrics(),channel=pairing.channel(metrics,m=>session.ws?.readyState===1&&session.call.respond(m)),trace=randomUUID(),began=performance.now();
       const log=(event,extra={})=>{
         if(!local)console.info(JSON.stringify({trace,event,elapsedMs:Math.round(performance.now()-began),...extra}));
       };

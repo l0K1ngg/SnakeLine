@@ -7,7 +7,7 @@ test('guided desk blocks unsafe advice, changes suburb, revokes receipt and rese
  const make=()=>({style:{},children:[],setAttribute(){},append(){},replaceChildren(a){this.children=a?[a]:[]},prepend(a){this.children.unshift(a);this.lastChild={remove:()=>this.children.pop()}}});
  const document={getElementById:id=>nodes[id]??=make(),createElement:make};
  const page=readFileSync(new URL('../src/dispatch.html',import.meta.url),'utf8');
- runInNewContext(page.split('<script>')[1].split('</script>')[0],{crypto,document,performance,location:{protocol:'file:'}});
+ runInNewContext(page.split('<script>')[1].split('</script>')[0],{crypto,document,performance,clearInterval,location:{protocol:'file:'}});
  nodes.run.onclick();
  const next=()=>nodes.next.onclick();
  next();next();next();assert.match(nodes.stage.textContent,/blocked/);

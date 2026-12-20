@@ -6,11 +6,32 @@ export class Call {
     Object.assign(this,{engine,id,send,classify,stage:'screen',seq:0,features:{}});
   }
   stop(){ this.seq++; this.controller?.abort(); }
-  close(){this.stop();this.engine.sessions.delete(this.id);}
+  close(){this.closed=true;this.stop();this.engine.sessions.delete(this.id);}
+  respond({action,receipt,eta}){
+    if(this.stage!=='done'||this.closed||this.busy||this.partial||!this.receipt||receipt!==this.receipt)return false;
+    const result=this.engine.responder(this.id,action,receipt,eta);
+    if(!result)return false;
+    const s=this.engine.session(this.id);
+    const decline=action==='decline';
+    if(decline){
+      this.receipt=null;
+      this.stage=result.error?'location':'confirm';
+      this.question=result.error?'The match declined. I cancelled the reference. No backup is available. Which other demo suburb?':
+        'The match declined. Old reference cancelled. Backup is '+s.catcher.name+', about '+s.catcher.eta_min+' minutes. Confirm twelve Wattlebird Lane, '+this.place+' again?';
+      if(result.error)this.place=this.remembered=null;
+    }
+    const decision=decline?'Declined · reference cancelled':action==='accept'?'Responder accepted':'ETA updated';
+    const text=decline?this.question:'Simulation only. '+s.catcher.name+(action==='accept'?' accepted. Estimate, ':' updated the estimate to ')+s.catcher.eta_min+' minutes. No one is coming.';
+    this.send({stage:this.stage,prior:'done',text,decision,source:'responder',ms:0,priority:this.priority,
+      place:this.place,catcher:s.catcher?.name,coverage:s.catcher?s.coverage:undefined,eta:s.catcher?.eta_min,
+      receipt:this.receipt,revoked:decline?receipt:undefined,accepted:!!s.dispatch?.accepted,evidence:this.evidence});
+    return true;
+  }
   async receive(msg){
     if(msg.type==='interrupt'){this.stop();return;}
     if(msg.type!=='prompt')return;
     const t=String(msg.voicePrompt||'').trim().toLowerCase().replaceAll('\u2019',"'").replace(/\s+/g,' ');
+    this.partial=msg.last===false;
     const start=performance.now();
     if(this.stage==='emergency' && (msg.last===false||this.partialAlarm)){
       if(msg.last!==false)this.partialAlarm=false;
@@ -23,12 +44,15 @@ export class Call {
       const session=this.engine.session(this.id);
       const match=session.catcher;
       const coverage=match&&stage!=='emergency'?session.coverage:undefined;
-      this.send({stage,text,receipt,revoked,prior,coverage,priority:stage==='emergency'?'Emergency':this.priority,place:this.place,
-        evidence:[this.features.indoors&&'Indoors',this.features.kids_or_pets_present&&'Children or pets',this.features.pattern&&'Bands',this.features.colour].filter(Boolean).join(' / ')||'Unconfirmed',
+      this.evidence=[this.scene?.exit,this.scene?.visibility,this.scene?.people,this.scene?.pet,this.scene?.zone,
+        this.features.indoors&&'Indoors',this.features.kids_or_pets_present&&!this.scene?.people&&!this.scene?.pet&&'Children or pets',
+        this.features.pattern&&'Bands',this.features.colour].filter(Boolean).join(' / ')||'Unconfirmed';
+      this.send({stage,text,receipt:receipt||(stage==='done'?this.receipt:undefined),revoked,prior,coverage,accepted:stage==='done'&&!!session.dispatch?.accepted,priority:stage==='emergency'?'Emergency':this.priority,place:this.place,
+        evidence:this.evidence,modelFacts:this.modelFacts,
         catcher:stage==='emergency'?null:match?.name,eta:stage==='emergency'?undefined:match?.eta_min,
         decision:decision||(stage==='emergency'?'Emergency lock':source==='blocked'?'Unsafe request blocked':stage==='done'?'Receipt active':stage==='confirm'?'Awaiting confirmation':'Intake'),ms:Math.round(performance.now()-start),source});
     };
-    let source='rules';
+    let source='rules';this.modelFacts=undefined;
     const emergency=()=>{
       this.stop();
       this.partialAlarm=msg.last===false;
@@ -49,12 +73,54 @@ export class Call {
       this.receipt=null;this.place=null;this.engine.session(this.id).catcher=null;
       this.needsRecheck=false;
     };
+    const scene=this.scene??={};
+    const blocked=/\b(?:trapped|cornered|can't (?:get out|leave|escape)|cannot (?:get out|leave|escape)|(?:exit|doorway|door|way out|path) (?:is |was )?blocked|block(?:ing|s|ed) (?:my |the |our )?(?:only )?(?:exit|door|doorway|way out|path)|between (?:me|us) and (?:the |my )?(?:door|exit))\b/.test(t);
+    const missing=/\b(?:lost (?:sight|track) of (?:it|the snake)|can(?:not|'?t) see (?:it|the snake) (?:any ?more|now)|don't know where (?:it|the snake) is|disappeared|no longer visible|last (?:saw|seen).{0,26}(?:hours?|yesterday))\b/.test(t);
+    const child=/\b(?:children|kids?|son|daughter|toddler|baby|child)\b/.test(t);
+    const pet=/\b(?:pets?|dogs?|cats?|puppy)\b/.test(t);
+    const separated=/\b(?:still (?:in|inside|there)|alone with|in there with|in the same room|beside (?:it|the snake)|next to (?:it|the snake)|near (?:it|the snake)|chasing (?:it|the snake)|with the snake|ran (?:in|inside)|hasn't got out)\b/.test(t);
+    const zone=t.match(/\b(?:kitchen|garage|bedroom|bathroom|laundry|hallway|garden|yard|patio|shed|lounge|pantry)\b/g)?.at(-1);
+    const moved=!!zone&&zone!==scene.zone&&/\b(?:moved|slithered|went|now|got into|came into|heading)\b/.test(t);
+    if(zone)scene.zone=zone;
+    if(moved&&['observe','location','confirm','done'].includes(this.stage)){
+      if(!['garden','yard','patio'].includes(zone))this.features.indoors=true;
+      this.features.exposureChange=true;this.priority='High';
+    }
+    const peopleSafe=/\b(?:kids?|child|children|son|daughter|baby|everyone) (?:is |are )?(?:safe|outside|away|in another room|behind a closed door)\b/.test(t);
+    const petSafe=/\b(?:dog|cat|puppy|pets?) (?:is |are )?(?:safe|outside|away|in another room|behind a closed door)\b/.test(t);
+    if(child)scene.people=peopleSafe&&!separated?'Child reported safe':separated?'Child exposed':'Child reported';
+    if(pet)scene.pet=petSafe&&!separated?'Pet reported safe':separated?'Pet exposed':'Pet reported';
+    if(child||pet)this.features.kids_or_pets_present=true;
+    if(blocked)scene.exit='Exit blocked';
+    if(missing)scene.visibility='Location unknown';
+    if((child||pet)&&separated)scene.separated=true;
+    if(this.stage!=='screen'&&(blocked||missing||scene.exit||scene.visibility||scene.separated)){
+      const allSafe=/\b(?:everyone|all of us|we(?:'re| are)? all|both of us) (?:is |are )?(?:safe|outside|away|well away|safely away)\b/.test(t)&&!/\b(?:not|except|but|still|unsafe)\b/.test(t);
+      const visible=/\b(?:can see (?:it|the snake) (?:again )?from (?:here|a safe distance)|visible again from (?:here|a safe distance))\b/.test(t);
+      if(visible&&!missing)scene.visibility=null;
+      if(allSafe&&!blocked&&!separated&&!missing){
+        scene.exit=null;scene.separated=false;
+        if(scene.people)scene.people='Child reported safe';
+        if(scene.pet)scene.pet='Pet reported safe';
+      }
+      if(scene.exit||scene.visibility||scene.separated){
+        withdraw();this.features.exposureChange=true;this.priority='High';
+        decision=scene.exit?'Exit blocked':scene.separated?'Exposure unresolved':'Sighting lost';
+        return ask('hold',(revoked?'Reference cancelled. ':'')+(scene.exit||scene.separated?
+          'Keep away. Do not cross its path or go back. If in immediate danger in Australia, call triple zero now. Is everyone safely away?':
+          'I paused the simulation. Stay away and do not look for it. We can only resume if it is already visible from safety.'));
+      }
+      if(this.stage==='hold'){
+        decision='Safety recheck';
+        return ask('distance','Before we continue, are you all safely away?');
+      }
+    }
     const danger=/\b(?:under my chair|in front of me|behind me|on my foot|next to me|beside me|coming towards? (?:me|us|my)|not safe|right here|right by me|at my feet|too close|right next to|at the door|moving towards?|coming closer|near (?:my|the) (?:child|kids?|dog|cat|baby|son|daughter))\b/.test(t);
-    if(danger&&['observe','location','confirm','done'].includes(this.stage)){
+    if((danger||moved)&&['observe','location','confirm','done'].includes(this.stage)){
       withdraw();
       if(/\b(?:child|kids?|baby|son|daughter|dog|cat|pet)\b/.test(t))this.features.kids_or_pets_present=true;
       this.priority='High';this.features.exposureChange=true;
-      decision=revoked?'Reference cancelled':'Distance changed';
+      decision=revoked?'Reference cancelled':moved?'Snake moved':'Distance changed';
       this.question=(revoked?'Simulation cancelled. ':'')+'Keep well away. If in immediate danger in Australia call triple zero. Are you safely away?';
       return emit('distance',this.question);
     }
@@ -70,19 +136,24 @@ export class Call {
     let info={};
     if(this.stage==='done'&&/^(?:what(?:'s| is) (?:my|the) (?:number|code|reference)|repeat (?:the |my )?(?:number|code|reference)|say that more slowly)[.?! ]*$/.test(t))
       return emit('done',this.question,this.receipt);
+    if(this.stage==='done'&&/^(?:eta|what is the eta|how long|status|who accepted)[.?! ]*$/.test(t)){
+      const d=this.engine.session(this.id).dispatch;
+      return emit('done','Simulation only. '+d.catcher_name+(d.accepted?' accepted. ':' has not accepted yet. ')+d.eta_min+' minutes estimated. No one is coming.',this.receipt);
+    }
     if(this.stage==='done'&&/^(?:is (?:anyone|someone|a catcher) coming|how (?:long|far away)|when will (?:they|he|she) (?:arrive|get here))[.?! ]*$/.test(t))
       return emit('done','No one is coming. This is a simulation only. Keep well away. In an Australian emergency call triple zero.',this.receipt);
     const manualConfirm=this.needsRecheck&&this.stage==='confirm'&&/^confirm simulation[.! ]*$/.test(t);
     this.needsRecheck=false;
     const fastAnswer=/^(?:yes|yeah|yep|no|nope|correct|confirmed|yes please|that is correct|that's right|confirm|no one was bitten|nobody was bitten)[.! ]*$/.test(t);
     if(this.classify && !manualConfirm && (!fastAnswer||this.stage==='confirm') && ['screen','distance','observe','location','confirm','done'].includes(this.stage)){
-      this.controller=new AbortController();
+      this.busy=turn;this.controller=new AbortController();
       const signal=AbortSignal.any([this.controller.signal,AbortSignal.timeout(this.stage==='confirm'?3200:1800)]);
       try{
         info=await Promise.race([this.classify(t,signal,this.stage),new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(Error('stop')),{once:true}))])||{};
         source='vertex';
-      }catch{source='fallback';}
+      }catch{source='fallback';}finally{if(this.busy===turn)this.busy=null;}
       if(turn!==this.seq)return;
+      if(source==='vertex')this.modelFacts=['emergency','unsafe','distressed','indoors','kids'].filter(k=>info[k]===true).concat(/^(brown|tan|green|black|copper|grey|olive|dark|yellow)$/.test(info.colour)?[String(info.colour)]:[]);
       if(info.emergency===true)return emergency();
       if(info.unsafe===true){source='blocked';return block();}
     }
@@ -123,6 +194,11 @@ export class Call {
       if(/^(yes|yeah|maybe|possibly|i think so|not sure|unsure)\b/.test(t))return emergency();
       if(!/^(?:nah[,.! ]*$|no[,.! ]*$|no[,. ]+(?:we|i|they|he|she|nobody|no one|everyone|there|just|it|all)\b|nope\b|negative\b)|\b(?:nobody|no one|everyone is fine|everyone's okay|no injuries|no bites|not bitten|we're all fine|we are all fine|everyone is okay|everyone is alright|everyone is all right)\b/.test(t))
         return ask('screen','First, is anyone possibly bitten or having trouble breathing? Please say yes or no.');
+      if(scene.exit||scene.visibility||scene.separated){
+        this.priority='High';this.features.exposureChange=true;
+        decision=scene.exit?'Exit blocked':scene.separated?'Exposure unresolved':'Sighting lost';
+        return ask('hold','Stay away. Do not cross its path or search for it. If in immediate danger in Australia call triple zero now. Is everyone safely away?');
+      }
       return ask('distance',(info.distressed===true||/\b(?:panic\w*|terrified|scared|shaking|freaking out)\b/.test(t)?"I'm here. One step at a time. ":'')+'Keep children and pets away. Are you safely away from the snake?');
     }
     if(this.stage==='distance'){

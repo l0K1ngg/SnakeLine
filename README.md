@@ -18,6 +18,18 @@ Australian snake sighting simulation. No real responder or ambulance is contacte
 
 The local drill runs in the page with the same Call, safety and engine modules, an isolated roster and local references. It uses neither a microphone nor paid services. Open src/dispatch.html directly for a disconnected demo. A local interruption exercises the application event handler only. It cannot establish PSTN latency or acoustic barge-in.
 
+## Try two roles and review a decision
+
+1. Start the [guided drill](https://snakeline.onrender.com/) and open **Open responder desk** in a second tab. Keep the original open. In the drill these two tabs communicate in one browser using BroadcastChannel. Use HTTPS for this exercise.
+2. Follow the suggestions until a reference is issued. In the second tab, decline the offer. The old reference is cancelled. The caller must confirm any proposed replacement. The same operator cannot be offered again during that incident.
+3. Accept the replacement and change the estimate to 42 minutes. Both desks update. Try “status” in the caller tab. Now interrupt with a breathing problem. Both tabs must show the lock, and no ETA can restore an offer.
+4. Try again with “My child is still inside with the snake”, “It is blocking the only exit” or “I lost sight of it”. These pause dispatch. Never search for the snake. A generic yes cannot clear a hold.
+5. Use the slider or Replay to review the last 100 captured events. Playback changes only the review card. Times are relative to browser observation. Only allowlisted model flags are shown. No raw transcript or hidden model reasoning is provided.
+
+On a phone call, pair first. The responder link is a single-use capability issued to the paired screen. A second device can open it over HTTPS if privately shared before first use. Do not publish the link. The phone path uses a separate WebSocket. Actions require a connected session and matching live receipt. Accept or revise the ETA within two minutes of an offer or its last accepted update. The application announces the update during the call. The phone receipt refreshes for five minutes. Reopening the responder page requires a fresh paired session. The central desk retains the replay after hang-up until reset or reload.
+
+[Published service practices and open questions](demo/Field-review.md) · [Live acceptance plan](demo/Phone-tests.md)
+
 ## Architecture
 
 ![Call and cancellation paths](demo/SnakeLine-Architecture.png)
