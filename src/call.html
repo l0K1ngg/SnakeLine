@@ -12,12 +12,47 @@ body{background:#103f36;color:#fffcef;display:grid;place-items:center;min-height
 <script src="/voice-sdk.js"></script><script>
 const el=id=>document.getElementById(id),start=el('start'),stop=el('stop'),code=el('code'),say=t=>el('state').textContent=t
 let active
+const drill=location.hash==='#audio-test'
+if(drill){
+ start.textContent='Run audio test'
+ start.parentElement.insertAdjacentHTML('beforeend','<p>Local audio test · microphone off · 25 seconds max</p><input type="file" accept="audio/*" id="sample"><button id="play" disabled>Send sample</button><p id="meter"></p>')
+ navigator.mediaDevices.getUserMedia=async()=>{
+  if(!active?.dest)throw new Error('Test input unavailable')
+  return active.dest.stream.clone()
+ }
+}
+function monitor(s,call){
+ const meter=el('meter'),a=s.ctx.createAnalyser(),data=new Float32Array(a.fftSize)
+ let frames=0,peak=0,source
+ s.monitor=setInterval(()=>{
+  const remote=call.getRemoteStream()
+  if(!source&&remote){source=s.ctx.createMediaStreamSource(remote);source.connect(a)}
+  a.getFloatTimeDomainData(data)
+  const level=Math.max(...data.map(Math.abs))
+  if(level>.01)frames++
+  peak=Math.max(peak,level)
+  meter.textContent='Remote peak '+peak.toFixed(3)+' · active samples '+frames+' · '+(s.sent?'sent':'waiting')
+ },100)
+ el('play').disabled=false
+ el('play').onclick=async()=>{
+  const f=el('sample').files[0]
+  if(!f||active!==s)return
+  const src=s.ctx.createBufferSource()
+  src.buffer=await s.ctx.decodeAudioData(await f.arrayBuffer())
+  src.connect(s.dest)
+  src.start()
+  s.sent=true
+ }
+}
 if(window.Twilio?.Device?.isSupported&&navigator.mediaDevices){start.disabled=false;say('Ready to call')}else say('Voice unavailable. Try Chrome or Edge over HTTPS.')
 function finish(s,msg){
  if(!s||active!==s)return
  active=null
  clearTimeout(s.timer)
+ clearInterval(s.monitor)
+ if(drill)el('play').disabled=true
  s.device?.destroy()
+ s.ctx?.close()
  start.disabled=code.disabled=false
  stop.disabled=true
  say(msg)
@@ -35,13 +70,21 @@ start.onclick=async()=>{
  s.timer=setTimeout(()=>finish(s,'Connection timed out.'),45000)
  const fail=e=>finish(s,'Connection failed. Check microphone access and network. '+(Number(e?.code)||''))
  try{
+  if(drill){
+   s.ctx=new AudioContext()
+   s.dest=s.ctx.createMediaStreamDestination()
+   await s.ctx.resume()
+  }
+  say('Requesting access…')
   const r=await fetch('/browser-token',{headers:{'X-SnakeLine':'web'},cache:'no-store'})
   if(!r.ok)return finish(s,r.status===429?'Demo limit reached. Try again later.':'Voice is temporarily unavailable.')
   const {token}=await r.json()
   if(active!==s)return
   const device=s.device=new Twilio.Device(token)
   device.on('error',fail)
+  say(drill?'Connecting synthetic input…':'Allow microphone access to connect…')
   const call=await device.connect()
+  say('Waiting for Twilio…')
   if(active!==s)return call.disconnect()
   call.on('error',fail)
   for(const event of ['cancel','disconnect','reject'])call.on(event,()=>finish(s,'Call ended'))
@@ -49,7 +92,11 @@ start.onclick=async()=>{
    if(active!==s)return
    clearTimeout(s.timer)
    say('Connected · speak now')
-   if(digits)s.timer=setTimeout(()=>{if(active===s)call.sendDigits(digits)},1100)
+   if(drill){
+    monitor(s,call)
+    s.timer=setTimeout(()=>finish(s,'Test complete'),25000)
+   }
+   if(digits)setTimeout(()=>{if(active===s)call.sendDigits(digits)},1100)
   })
  }catch(e){fail(e)}
 }
