@@ -24,7 +24,7 @@ const allow=quota()
 export function issue(env,Token=AccessToken){
   const {TWILIO_ACCOUNT_SID:a,TWILIO_API_KEY_SID:k,TWILIO_API_KEY_SECRET:s,TWILIO_TWIML_APP_SID:p}=env
   if(!Token||!/^AC[\da-f]{32}$/i.test(a)||!/^SK[\da-f]{32}$/i.test(k)||!s||!/^AP[\da-f]{32}$/i.test(p))throw Error('Incomplete configuration')
-  const jwt=new Token(a,k,s,{identity:'web_'+randomUUID().replaceAll('-',''),ttl:90})
+  const jwt=new Token(a,k,s,{identity:'web_'+randomUUID().replaceAll('-',''),ttl:180})
   jwt.addGrant(new Token.VoiceGrant({outgoingApplicationSid:p,incomingAllow:false}))
   return jwt.toJwt()
 }

@@ -22,7 +22,7 @@ test('Real SDK issues short-lived application-only grant',{skip:!process.env.REN
  const sid='a'.repeat(32)
  const token=issue({TWILIO_ACCOUNT_SID:'AC'+sid,TWILIO_API_KEY_SID:'SK'+sid,TWILIO_API_KEY_SECRET:sid,TWILIO_TWIML_APP_SID:'AP'+sid})
  const p=JSON.parse(Buffer.from(token.split('.')[1],'base64url'))
- assert.equal(p.exp-p.iat,90)
+ assert.equal(p.exp-p.iat,180)
  assert.equal(p.grants.voice.outgoing.application_sid,'AP'+sid)
  assert.ok(!p.grants.voice.incoming?.allow)
 })

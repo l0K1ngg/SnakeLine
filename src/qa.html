@@ -1,6 +1,6 @@
 <!doctype html><meta charset=utf-8><title>SnakeLine · WebRTC QA</title>
 <style>body{background:#123b32;color:white;font:18px system-ui;padding:4%}button,input{font:inherit;padding:12px}pre{white-space:pre-wrap;font:15px monospace}</style>
-<h1>SnakeLine / WebRTC QA</h1>Simulation only · synthetic voice · consumes demo credits · 105 s maximum
+<h1>SnakeLine / WebRTC QA</h1>Simulation only · synthetic voice · consumes demo credits · 135 s maximum
 <p><input id="num" type=number min=1 max=20 value=1><button id="run">Run one scenario</button><button id="stop">Stop</button></p>
 <output id="state">Idle</output><pre id="log"></pre>
 <script>const samples=[]</script><script src="/qa0.js"></script><script src="/qa1.js"></script><script src="/qa2.js"></script><script src="/voice-sdk.js"></script>
@@ -26,7 +26,7 @@ $('run').onclick=async()=>{
  $('run').disabled=false
  device?.destroy();desk?.close();crew?.close();ctx.close()
  }
- watch=setTimeout(()=>s.end('Timeout'),105000)
+ watch=setTimeout(()=>s.end('Timeout'),135000)
  const wait=async(fn,ms=9500)=>{
  const limit=performance.now()+ms
  while(session===s&&!fn()&&performance.now()<limit)await sleep(80)
