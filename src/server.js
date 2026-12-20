@@ -11,7 +11,6 @@ import {PairDesk} from './pair.js';
 import {RelayMetrics} from './metrics.js';
 import {RelaySessions} from './relay.js';
 import {callerXml} from './caller.js';
-import {isProbe,probeResult} from './probe.js';
 const sessions=new RelaySessions();
 const pairing=new PairDesk();
 const host=config.publicHost;
@@ -68,19 +67,19 @@ server.on('upgrade',(req,socket,head)=>{
   const local=!host&&req.url==='/practice'&&req.headers.origin==='http://127.0.0.1:'+config.port;
   if(!local&&!(req.url==='/ws'&&signed(req)))return socket.destroy();
   wss.handleUpgrade(req,socket,head,ws=>{
-    function create(setup){
-      const loopback=isProbe(setup);
+    function create(){
+
       const metrics=new RelayMetrics(),channel=pairing.channel(metrics),trace=randomUUID(),began=performance.now();
       const log=(event,extra={})=>{
         if(!local)console.info(JSON.stringify({trace,event,elapsedMs:Math.round(performance.now()-began),...extra}));
       };
-      const session={channel,log,ws,metrics,loopback};
+      const session={channel,log,ws,metrics};
       session.call=new Call(engine,trace,r=>{
         metrics.output(r);
         channel.event(r);
         log('response',{stage:r.stage,source:r.source,logicMs:r.ms});
         if(session.ws?.readyState===1)session.ws.send(JSON.stringify(local?r:{type:'text',token:r.text,last:true,interruptible:r.stage!=='emergency'}));
-      },!loopback&&!local&&config.llmProvider==='vertex'?interpret:null);
+      },!local&&config.llmProvider==='vertex'?interpret:null);
       return session;
     }
     let state=local?create():null;
@@ -89,7 +88,7 @@ server.on('upgrade',(req,socket,head)=>{
       if(m?.type==='setup'){
         if(local)return ws.send(JSON.stringify({stage:'screen',text:greeting}));
         if(state)return;
-        state=sessions.attach(m,ws,()=>create(m));
+        state=sessions.attach(m,ws,create);
         if(!state)return ws.close(1008);
         state.metrics.input(m);
         state.log(m.connectionType==='reconnect'?'reconnect':'setup');
@@ -104,7 +103,7 @@ server.on('upgrade',(req,socket,head)=>{
       call.receive(m).catch(()=>ws.close(1011));
     });
     ws.on('close',()=>{
-      if(state?.ws===ws){state.channel.summary();if(state.loopback)probeResult(state.metrics.report());state.log('closed',{responses:state.metrics.turns,interrupts:state.metrics.interrupts})}
+      if(state?.ws===ws){state.channel.summary();state.log('closed',{responses:state.metrics.turns,interrupts:state.metrics.interrupts})}
       if(local){state.channel.close();state.call.close()}
     });
     ws.on('error',()=>ws.terminate());
