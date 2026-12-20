@@ -1,31 +1,58 @@
-# SnakeLine — The call that can undo a dispatch
+# SnakeLine
 
-**Elevator pitch**
+## Elevator pitch
 
-A caller spots a snake, changes the address and reports a possible injury. SnakeLine revises the match, then cancels it when a human emergency takes priority.
+A voice dispatcher for Australian snake sightings that can undo a booking when the caller’s next words change the risk. A simulation with a fictional roster.
 
 ## Inspiration
 
-When a caller is frightened, even a reasonable question like “Can you get a clearer picture?” can create a new risk. We wanted a voice interface that can work from memory, accept uncertainty and change course mid-sentence.
+“Can you get a better look?” sounds like a reasonable follow-up. For someone who has just spotted a snake in their kitchen, it can mean walking back into danger.
+
+We designed SnakeLine around what a frightened caller can remember. They can keep their hands free, leave the camera alone and say “I don’t know.” A web dashboard is optional. The phone carries the whole conversation.
 
 ## What it does
 
-SnakeLine is an Australian snake sighting simulation. A caller can describe what they remember, correct the suburb and confirm a fictional match. They hear a reference over the phone. An optional paired desk shows what changed, including a cancellation if the next words suggest a bite or breathing difficulty. No one is actually dispatched.
+Imagine you are outside, the snake is inside and nobody has been bitten. You say Carlton, then interrupt yourself. You meant Preston. SnakeLine checks the new area and reads back a fictional match before asking you to confirm.
+
+Now imagine that, just after receiving a reference, you hear someone gasping. The usual goal of a dispatcher is to finish the booking. Here the right outcome is to cancel it. SnakeLine locks the session, revokes the reference and gives a fixed emergency message. It cannot call an ambulance or send a real responder.
 
 ## How we built it
 
-Twilio ConversationRelay connects speech, interruption events and keypad input to a Node.js session. Vertex AI interprets complex utterances into structured fields. Application code owns the safety script, priority, simulated roster and receipt lifecycle. A one-use keypad code links the call to a browser without broadcasting a transcript. The local exercise runs the same rules without a phone.
+Twilio Programmable Voice sends the inbound call to a signed Node.js webhook. ConversationRelay carries speech prompts, keypad input and interruptions over a WebSocket. A short reply such as “no” can take a direct path. For complex turns, Gemini on Vertex AI returns structured observations. The application chooses the spoken wording and controls every state change.
 
-## The hardest part
+A one-use keypad code pairs a browser with the call. It displays structured decisions instead of a transcript. SQLite stores the simulated receipt. Callers can hear a reference again without needing SMS.
 
-An interruption can invalidate both a sentence and a decision. We discard stale inference, check responder availability again at confirmation and revoke previously issued references on emergency escalation. The test suite includes simultaneous callers competing for one responder and a partial emergency transcript arriving while a model response is pending.
+## Challenges we ran into
 
-## Try it
+Two different things can become stale. A model answer may arrive after an interruption, or a responder may become unavailable while the caller is deciding. We invalidate unfinished inference and recheck the match before committing. A changed match requires another confirmation.
 
-Open https://snakeline.onrender.com/ and start a guided drill. For the phone path, use +1 239 510 8530 with fictional information only. Request a close-up photo, change Carlton to Preston, then report trouble breathing after confirmation. Watch the reference change to cancelled.
+## Accomplishments
 
-Source: https://github.com/l0K1ngg/SnakeLine
+During the hackathon we added live desk pairing, corrections, temporary resource reservations, cancellation after confirmation, and same-worker reconnection. A local WebSocket test drops a connection, restores the same session, confirms the booking and then verifies cancellation. The guided browser drill uses the same decision logic. Neither test measures telephone audio.
+
+## What we learned
+
+The most revealing test starts after the apparent success screen. We had to make a previously issued receipt reflect a later decision, and ensure another caller could use the released resource.
 
 ## What's next
 
-Test recognition across accents and noisy calls, measure end-to-end latency and validate escalation wording with qualified Australian clinicians and wildlife responders before considering any real-world use.
+Measure live speech timing and interruption quality across accents and noisy environments. Before any operational use, validate the safety policy with Australian clinicians and wildlife responders, integrate a real roster and design an accountable human handoff.
+
+## AI use
+
+AI coding assistants helped develop the implementation, test cases and presentation materials. Vertex AI interprets complex caller turns at runtime. No model-generated instruction is spoken verbatim.
+
+## Testing access
+
+Open https://snakeline.onrender.com/ before dialling +1 239 510 8530 (US). Use fictional details only. Select **Get pairing code** and key in the six digits during the greeting. Pairing is optional. Say “No one was bitten. It’s in my kitchen.” Confirm you are safely away. Ask about a photo, describe the snake from memory, then change Carlton to Preston. Confirm the fictional address. After the reference, say “She can’t breathe” in the simulation and check the cancellation.
+
+For a local walkthrough, choose **Start guided drill**. It does not place a call. This is a training prototype. Never use it for a real emergency.
+
+## Built with
+
+Twilio Programmable Voice, ConversationRelay, Node.js, WebSocket, Vertex AI, Gemini, SQLite, JavaScript, Render.
+
+## Links
+
+- https://github.com/l0K1ngg/SnakeLine
+- https://snakeline.onrender.com/

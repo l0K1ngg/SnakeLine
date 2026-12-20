@@ -1,4 +1,7 @@
 # SnakeLine
+
+![SnakeLine cover](demo/SnakeLine-Cover.png)
+
 **What if the most important thing a voice agent can do is cancel its own work?**
 
 [Dispatch desk](https://snakeline.onrender.com/) · Twilio Voice AI Hackathon · Track 1 · MIT
@@ -7,7 +10,7 @@ Australian snake sighting simulation. No real responder or ambulance is contacte
 
 ## Try it in a minute
 
-1. Open the desk. A free Render instance may need time to wake up. Choose **Start guided drill** for a local exercise, or **Get pairing code** before calling **+1 239 510 8530** (US, charges may apply). Key in the six digits during the greeting. Pairing is optional. Trial account restrictions can affect calling.
+1. Open the desk. A free Render instance may need time to wake up. Choose **Start guided drill** for a local exercise, or **Get pairing code** before calling **+1 239 510 8530** (US, charges may apply). Key in the six digits during the greeting. Pairing is optional. The server status checks web availability only. Allow the instance to wake before dialling.
 2. Say “No one was bitten. It’s in my kitchen.” Confirm you are safely away. Ask “Can I get closer for a photo?” Notice the observation step stays open.
 3. Say “It was brown, about a metre long.” Say “Carlton”, then interrupt with “Sorry, I meant Preston.” Confirm the fictional address only after the new match is read back.
 4. Follow the paired receipt or enter the spoken SNK reference. Ask to repeat it if needed. No SMS is required.
@@ -16,6 +19,9 @@ Australian snake sighting simulation. No real responder or ambulance is contacte
 The local drill runs in the page with the same Call, safety and engine modules, an isolated roster and local references. It uses neither a microphone nor paid services. Open src/dispatch.html directly for a disconnected demo. A local interruption exercises the application event handler only. It cannot establish PSTN latency or acoustic barge-in.
 
 ## Architecture
+
+![Call and cancellation paths](demo/SnakeLine-Architecture.png)
+
 
 Twilio Voice POST /voice → signed ConversationRelay /ws → Call → SnakeEngine → SQLite. A separate /pair WebSocket accepts a one-use association from phone DTMF. The browser sees allowlisted decision fields, without raw speech, phone number or Twilio IDs. The map is illustrative. All people, availability, addresses and travel times are fictional.
 
@@ -44,3 +50,11 @@ The field tests exercise the same hazards at six different stages. The wire test
 Pair the page with the keypad before answering the first question. At disconnect, choose **Save session report** on that screen before resetting. The file contains the last 100 structured events, reference changes, server decision timings, interruption counts, model fallback counts and relay connection duration. Keep this file private. It does not measure what reached the caller's ear. Check acoustic delay and whether speech was actually cut off against independent call audio. Check billed duration against the provider call record. A resumed socket updates the report on its next disconnect.
 
 See [20 scenario fixtures](test/scenarios.test.js) for prompts and expectations. These are offline tests. They do not represent 20 live calls. For live testing, check available credits, place one pilot call, validate pricing, routing and the event report before continuing. The service does not initiate calls.
+
+## Operations and limitations
+
+A scheduled public GitHub Actions job checks the health route and the desk every ten minutes through 17 February 2027 at 01:00 UTC. GitHub may delay runs. Open the desk first and wait for the server indicator. Web availability does not prove the phone carrier, speech service or Vertex connection is available. The production build contains no automatic outbound caller. Test fixtures cannot place calls by themselves.
+
+Keep the browser open for the same call. A new caller cannot recover another session from a receipt. The receipt state is temporary and will be lost on Render restart. Use invented locations only. Individual receipts are not authenticated. Do not enter personal information.
+
+[Project story and judging instructions](demo/Devpost.md) · [Availability checks](https://github.com/l0K1ngg/SnakeLine/actions)

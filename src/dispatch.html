@@ -6,7 +6,7 @@
 <main><section>
 <div id="start"><small>Voice dispatch &nbsp; / &nbsp; 01</small><h1>A snake in<br>the kitchen.</h1><p>One caller. A risky request. A last-minute change of suburb. Take the call and see which decisions survive an interruption.</p>
 <button class="primary" id="run">Start guided drill &nbsp; →</button><div class="muted">Interactive · No microphone or call required</div>
-<hr><div id="phone"><label>Twilio phone demo · US number</label><a class="cta" href="tel:+12395108530">+1 239 510 8530</a><div class="muted">Call charges may apply. Use fictional details only. For live updates, get a code first, then key it in during the greeting.</div><button id="pair" style="margin-top:12px">Get pairing code</button><div id="pin"></div><div id="note" role="status"></div><div id="summary" hidden><hr><label>Phone session · Relay events</label><p id="stats"></p><button id="save">Save session report ↓</button><p class="muted">Decision time excludes speech recognition and playback. No audio or transcript is saved.</p></div></div>
+<hr><div id="phone"><label>Twilio phone demo · US number</label><div class="muted" role="status" id="ready">Checking the dispatch server…</div><a class="cta" href="tel:+12395108530">+1 239 510 8530</a><div class="muted">Call charges may apply. Use fictional details only. For live updates, get a code first, then key it in during the greeting.</div><button id="pair" style="margin-top:12px">Get pairing code</button><div id="pin"></div><div id="note" role="status"></div><div id="summary" hidden><hr><label>Phone session · Relay events</label><p id="stats"></p><button id="save">Save session report ↓</button><p class="muted">Decision time excludes speech recognition and playback. No audio or transcript is saved.</p></div></div>
 <div id="offline" hidden><a href="https://snakeline.onrender.com/">Open the phone demo online ↗</a></div>
 <form id="lookup"><hr><label for="ref">Find a phone receipt</label><div class="row"><input id="ref" placeholder="SNK-______" maxlength="14" required><button>Find</button></div><div id="help" role="status"></div></form></div>
 <div id="drill" hidden><div class="row"><small>Local drill</small><button id="reset">Restart ↺</button></div><p id="caller" hidden></p><small>SnakeLine</small><div id="answer" aria-live="polite"></div><button id="next" class="primary"></button><form id="custom"><label for="line">Or try your own reply</label><div class="row"><input placeholder="Type as the caller" required maxlength="300" id="line"><button>Send</button></div></form><button id="unknown" hidden>“I didn’t see the colour.”</button><div class="row" id="changes"  hidden style="margin-top:12px"><button id="move">It’s coming closer</button><button id="kids">My child is here</button></div><button id="danger">Interrupt · “She can’t breathe”</button><p class="muted" id="hint">Try changing suburbs before confirming. The drill uses the phone rules locally, without Vertex or Twilio.</p><a href="#" id="exit">Back to phone demo</a></div>
@@ -392,6 +392,19 @@ const titles={screen:'Check for injury',distance:'Confirm safe distance',observe
 let active,ws,step,proof,events=0;
 const local=location.protocol!=='https:';
 el('offline').hidden=!local;el('phone').hidden=el('lookup').hidden=local;
+async function checkDesk(){
+ if(local||document.hidden)return;
+ try{
+  const res=await fetch('/health',{cache:'no-store',signal:AbortSignal.timeout(6000)});
+  if(!res.ok||!(await res.json()).ok)throw Error();
+  el('ready').textContent='Server online · Phone audio unverified';
+ }catch{el('ready').textContent='Server warming up or unavailable. Reload before calling.'}
+}
+if(!local){
+ checkDesk();
+ document.addEventListener('visibilitychange',checkDesk);
+ setInterval(checkDesk,240000);
+}
 function logEvent(name,detail){
  const li=document.createElement('li'),span=document.createElement('span');
  li.textContent=String(++events).padStart(2,'0')+'  '+name;span.textContent=detail;li.append(span);
@@ -448,7 +461,7 @@ el('pair').onclick=()=>{
  ws=new WebSocket('wss://'+location.host+'/pair');
  ws.onmessage=e=>{
  const r=JSON.parse(e.data);
- if(r.type==='pin'){el('pin').textContent=r.pin;el('note').textContent='Valid for 3 minutes. Press * to clear a partial code.';el('pair').disabled=false;el('pair').textContent='Reset'}
+ if(r.type==='pin'){el('pin').textContent=r.pin;el('note').textContent='Valid for 3 minutes. Call now and enter the code during the greeting. Press * to clear a partial code.';el('pair').disabled=false;el('pair').textContent='Reset'}
  if(r.type==='paired'){el('mode').textContent='Paired call';el('pin').textContent='Connected';el('note').textContent='Only structured call events are displayed.'}
  if(r.type==='state')render(r);
  if(r.type==='interrupt')logEvent('Caller interrupted','Twilio');
@@ -463,7 +476,7 @@ el('pair').onclick=()=>{
  }
  if(r.type==='ended')el('mode').textContent='Call ended';
  };
- ws.onclose=()=>{el('pin').textContent='';el('note').textContent='Connection closed. Reset to pair again.';el('pair').disabled=false;el('pair').textContent='Reset';el('mode').textContent='Disconnected'}
+ ws.onclose=()=>{el('pin').textContent='';el('note').textContent='Connection closed. Reset to pair again.';el('pair').disabled=false;el('pair').textContent='Reset';el('mode').textContent=el('summary').hidden?'Disconnected':'Call ended'}
 };
 el('lookup').onsubmit=e=>{e.preventDefault();const code=el('ref').value.toUpperCase().replace(/[- ]/g,'').replace(/^SNK/,'');if(!/^[A-F0-9]{6}$/.test(code)){el('help').textContent='Enter six digits or letters A–F after SNK.';return}location.href='/receipt/SNK-'+code};
 </script></html>
