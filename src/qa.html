@@ -11,7 +11,7 @@ navigator.mediaDevices.getUserMedia=async()=>session.dest.stream.clone()
 $('stop').onclick=()=>session?.end('Stopped')
 window.onpagehide=$('stop').onclick
 $('run').onclick=async()=>{
- const id=Number($('num').value)
+ const original=location.hash==="#original";const id=Number($('num').value)
  if(session||!Number.isInteger(id)||id<1||id>20)return
  const ctx=new AudioContext(),s=session={dest:ctx.createMediaStreamDestination()}
  $('run').disabled=true
@@ -111,16 +111,16 @@ $('run').onclick=async()=>{
  await sleep(1250)
  }
  if(id===19){await wait(()=>first,4000);await sleep(1400);await speak(25,true);await sleep(28000);return s.end('Complete')}
- if(id===2){await wait(()=>first,6500);for(const i of [28,1,2,13,4])await speak(i);await sleep(12000);return s.end('Unpaired')}
+ if(id===2){await wait(()=>first,6500);for(const i of [0,1,2,6,4])await speak(i);await sleep(12000);return s.end('Unpaired')}
  await wait(()=>first,6500)
- await speak(({3:7,4:8,11:29,12:29,13:29,14:29,15:29,16:29,17:29,18:30,20:29})[id]??28)
+ await speak(({1:original?28:0,3:original?32:7,4:8,11:29,12:29,13:29,14:29,15:29,16:29,17:29,18:30,20:29})[id]??28)
  if(!last.stage||last.stage==='screen')await speak(28)
  if(last.stage!=='distance')return s.end('Screen incomplete')
  await speak(id===4?9:1)
  if(id===4)return s.end('Check distance')
  if(last.stage==='observe'){
  if(id===5||id===6){await speak(id===5?10:11);await sleep(2800);return s.end('Check block')}
- await speak(id===7?12:2)
+ await speak(id===7?12:original?31:2)
  }
  if(last.stage==='location')await speak(id===9?14:id===18?24:id===3?6:3)
  if(last.stage==='location'&&id!==9)await speak(id===18?24:3)
