@@ -14,6 +14,35 @@ $('run').onclick=async()=>{
  const original=location.hash==="#original";const id=Number($('num').value)
  if(session||!Number.isInteger(id)||id<1||id>20)return
  const ctx=new AudioContext(),s=session={dest:ctx.createMediaStreamDestination()}
+ const studio=location.hash==='#studio'
+ let tap,mix,blocks=[]
+ if(studio){
+  document.getElementById('take')?.remove()
+  mix=ctx.createChannelMerger(2)
+  tap=ctx.createScriptProcessor(4096,2,1)
+  mix.connect(tap);tap.connect(ctx.destination)
+  tap.onaudioprocess=e=>{
+   const b=e.inputBuffer,l=b.getChannelData(0),r=b.getChannelData(1)
+   const pcm=new Int16Array(l.length*2)
+   for(let i=0;i<l.length;i++){
+    pcm[i*2]=Math.max(-1,Math.min(1,l[i]))*32767
+    pcm[i*2+1]=Math.max(-1,Math.min(1,r[i]))*32767
+   }
+   blocks.push(pcm)
+  }
+ }
+ function save(){
+  tap.disconnect();tap.onaudioprocess=null
+  const bytes=blocks.length*4096*4,h=new DataView(new ArrayBuffer(44))
+  const put=(n,v)=>h.setUint32(n,v,true),tag=(n,s)=>[...s].forEach((c,i)=>h.setUint8(n+i,c.charCodeAt(0)))
+  tag(0,'RIFF');put(4,36+bytes);tag(8,'WAVEfmt ');put(16,16);put(20,131073)
+  put(24,ctx.sampleRate);put(28,4*ctx.sampleRate);put(32,1048580);tag(36,'data');put(40,bytes)
+  const link=document.createElement('a')
+  link.id='take';link.textContent='Save stereo WAV';link.style.color='white'
+  link.download='SnakeLine-'+Date.now()+'.wav'
+  link.href=URL.createObjectURL(new Blob([h.buffer,...blocks],{type:'audio/wav'}))
+  document.body.append(link)
+ }
  $('run').disabled=true
  $('log').textContent=''
  let start=performance.now(),elapsed=()=>Math.round(performance.now()-start),last={},n=0,crew,desk,pin,device,call,interval,watch,connected=false,peak=0,frames=0,first=0,replies=[],since=0,voice=0
@@ -24,6 +53,7 @@ $('run').onclick=async()=>{
  log(why,'first',first,'frames',frames,'peak',peak.toFixed(2),'returnMs',replies.join(','))
  $('state').textContent='Finished '+id+' '+why
  $('run').disabled=false
+ if(studio&&blocks.length)save()
  device?.destroy();desk?.close();crew?.close();ctx.close()
  }
  watch=setTimeout(()=>s.end('Timeout'),135000)
@@ -78,7 +108,7 @@ $('run').onclick=async()=>{
  const a=ctx.createAnalyser(),buf=new Float32Array(a.fftSize)
  let source
  interval=setInterval(()=>{
- if(!source&&call.getRemoteStream()){source=ctx.createMediaStreamSource(call.getRemoteStream());source.connect(a)}
+ if(!source&&call.getRemoteStream()){source=ctx.createMediaStreamSource(call.getRemoteStream());source.connect(a);if(studio)source.connect(mix,0,1)}
  a.getFloatTimeDomainData(buf)
  const level=Math.max(...buf.map(Math.abs))
  peak=Math.max(peak,level)
@@ -94,7 +124,7 @@ $('run').onclick=async()=>{
  if(!early)await wait(()=>voice&&elapsed()-voice>750,11500)
  if(session!==s)throw Error('Ended')
  const before=n,src=ctx.createBufferSource()
- src.buffer=audio;src.connect(s.dest)
+ src.buffer=audio;src.connect(s.dest);if(studio)src.connect(mix,0,0)
  log('say',i)
  src.start()
  await sleep(audio.duration*1000)
@@ -109,6 +139,19 @@ $('run').onclick=async()=>{
  crew.send(JSON.stringify({action,receipt:last.receipt,eta}))
  await wait(()=>n>before,3000)
  await sleep(1250)
+ }
+ if(studio){
+  await wait(()=>first,7000)
+  await speak(29)
+  if(last.stage==='screen')await speak(28)
+  if(last.stage==='distance')await speak(1)
+  if(last.stage==='observe')await speak(2)
+  if(last.stage==='location')await speak(3)
+  if(last.stage==='confirm')await speak(13)
+  if(last.stage==='confirm')await speak(4)
+  await sleep(2000)
+  await wait(()=>elapsed()-voice>1600,24000)
+  return s.end('Take saved')
  }
  if(id===19){await wait(()=>first,4000);await sleep(1400);await speak(25,true);await sleep(28000);return s.end('Complete')}
  if(id===2){await wait(()=>first,6500);for(const i of [0,1,2,6,4])await speak(i);await sleep(12000);return s.end('Unpaired')}
