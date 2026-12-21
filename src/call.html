@@ -6,7 +6,7 @@ body{background:#103f36;color:#fffcef;display:grid;place-items:center;min-height
 <p>Tell us what’s happening in your own words.</p>
 <section><output id="state" role="status">Loading voice…</output>
 <label>Language<select id="lang" style="display:block;font:inherit;color:inherit;background:white;margin:8px 0 18px;width:100%;padding:12px;border-radius:12px"><!--languages--></select></label><label>Dispatch pairing code · optional<input id="code" inputmode="numeric" maxlength="6" placeholder="6 digits from the desk"></label>
-<button id="start" disabled>Call SnakeLine</button> <button id="stop" disabled>Hang up</button></section>
+<button id="start" disabled>Call SnakeLine</button> <button id="stop" disabled>Hang up</button><div id="record" hidden style="margin-top:18px;border-top:1px solid #b6c9c0;padding-top:14px"><a id="receipt" style="color:#103f36;font-weight:700" target="_blank" rel="noopener"></a></div></section>
 <p><a href="/" target="_blank" rel="noopener">Open dispatch desk ↗</a></p>
 <footer>Voice assistant · Information and referrals only</footer></main>
 <script src="/voice-sdk.js"></script><script>
@@ -51,10 +51,25 @@ function monitor(s,call){
  }
 }
 if(window.Twilio?.Device?.isSupported&&navigator.mediaDevices){start.disabled=false;say('Ready to call')}else say('Voice unavailable. Try Chrome or Edge over HTTPS.')
+let latest
+async function showReference(s){
+ if(!s.key||s.fetching)return
+ s.fetching=true
+ try{
+  const res=await fetch('/call-reference',{headers:{'X-Call-Key':s.key},cache:'no-store'})
+  const {path}=await res.json()
+  if(latest!==s||!/^\/receipt\/SNK-[A-F0-9]{6}$/.test(path))return
+  el('receipt').href=path
+  el('receipt').textContent='View receipt · '+path.slice(9)+' ↗'
+  el('record').hidden=false
+ }catch{}finally{s.fetching=false}
+}
 function finish(s,msg){
  if(!s||active!==s)return
  active=null
  clearTimeout(s.timer)
+ clearInterval(s.references)
+ if(s.key)setTimeout(()=>showReference(s),650)
  clearInterval(s.monitor)
  if(drill)el('play').disabled=true
  s.device?.destroy()
@@ -69,7 +84,8 @@ start.onclick=async()=>{
  if(active)return
  const digits=code.value.trim()
  if(digits&&!/^\d{6}$/.test(digits))return say('Enter six digits or leave the code blank.')
- const s=active={}
+ const s=latest=active={}
+ el('record').hidden=true
  language.disabled=start.disabled=code.disabled=true
  stop.disabled=false
  say('Connecting…')
@@ -90,6 +106,7 @@ start.onclick=async()=>{
   device.on('error',fail)
   say(drill?'Connecting synthetic input…':'Allow microphone access to connect…')
   const params=digits?{DeskCode:digits}:{}
+  if(!drill)params.CallKey=s.key=crypto.randomUUID().replaceAll('-','')
   if(language.value!=='en')params.SpokenLanguage=language.value
   const call=Object.keys(params).length?await device.connect({params}):await device.connect()
   say('Waiting for Twilio…')
@@ -100,6 +117,7 @@ start.onclick=async()=>{
    if(active!==s)return
    clearTimeout(s.timer)
    say('Connected · speak now')
+   if(s.key)s.references=setInterval(()=>showReference(s),3500)
    if(drill){
     monitor(s,call)
     s.timer=setTimeout(()=>finish(s,'Test complete'),25000)

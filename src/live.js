@@ -35,7 +35,7 @@ export class LiveCall extends Call{
    if(p.medical!==undefined&&r.source==='rules'&&!this.direct)r.source='vertex'
    r.ms=Math.round(performance.now()-this.started)
   }
-  if(this.zh&&r.stage==='confirm')r.text=this.needsRecheck?'暂时连不上智能助手。若要继续，请说确认请求。':'匹配到'+r.catcher+'，预计'+r.eta+'分钟。请确认地址是'+r.place+'的 Wattlebird Lane 十二号，对吗？'
+  if(this.zh&&r.stage==='confirm')r.text=this.needsRecheck?'暂时连不上智能助手。若要继续，请说确认请求。':'匹配到'+r.catcher+'，预计'+r.eta+'分钟。要用'+r.place+'登记吗？'
   if(r.stage==='done'&&r.receipt){
    if(this.zh)r.text=auto?'预计时间更新为'+r.eta+'分钟。':'你的查询编号是'+r.receipt.slice(9).split('').join(' ')+'。这是登记记录，尚未实际派人。'
    else r.text=r.text.replace('No responder has been sent. Say repeat to hear the number again.','That’s your record, not a confirmed visit.')
@@ -43,13 +43,13 @@ export class LiveCall extends Call{
   const aside=p.next==='aside'&&p.reply&&safeLine(p.reply)&&!/[0-9]|booking confirmed|sent someone|coming over|已安排|出发/i.test(p.reply)
   if(!auto&&!this.direct&&!r.revoked&&r.source!=='blocked'&&!this.needsRecheck){
    if(r.stage==='confirm'&&r.catcher){
-    const follow=r.prior==='confirm'&&/yes or no/i.test(r.text)
+    const follow=r.prior==='confirm'&&/right suburb/i.test(r.text)
     const q=p.english||this.words
     if(r.prior==='confirm'&&/how long|how soon|how far away|what time/i.test(q))r.text=pick("About "+r.eta+" minutes for the match I found. Nothing's booked yet.","匹配到的人预计需要"+r.eta+"分钟，还没确认预约。")
     else if(r.prior==='confirm'&&/who is|their name|his name|her name/i.test(q))r.text=pick("The name I've got is "+r.catcher+".","匹配到的是"+r.catcher+"。")
     else if(follow&&aside)r.text=p.reply
-    else if(follow)r.text=pick("Just checking, is that the right address?","我刚才说的地址对吗？")
-    else if(!this.zh)r.text=(r.prior==='confirm'?"I've updated that. ":"")+r.catcher+" covers "+r.place+". The estimate is "+r.eta+" minutes. Is it twelve Wattlebird Lane, "+r.place+"?"
+    else if(follow)r.text=pick("Is "+r.place+" the right suburb?","登记在这个区对吗？")
+    else if(!this.zh)r.text=(r.prior==='confirm'&&this.lastPlace!==r.place?"I've updated that. ":"")+r.catcher+" covers "+r.place+", about "+r.eta+" minutes away. Should I use that suburb for your reference?"
    }
    if(r.stage==='done'&&r.prior==='done'&&r.receipt){
     const query=p.english||this.words
@@ -68,7 +68,8 @@ export class LiveCall extends Call{
    else if(r.stage==='location'&&/could not match|no qualified/i.test(this.question||''))r.text=pick("I couldn't find coverage there. Is there a nearby suburb I can check?","那边暂时没匹配到人，要查一下附近哪个区？")
   }
   if(this.askedHelp&&r.stage==='emergency')r.decision=this.called?'Ambulance contact reported':'Emergency call advised'
-  this.confirmPending=r.stage==='confirm'&&/Wattlebird Lane|right address|地址对吗/i.test(r.text)
+  this.lastPlace=r.place
+  this.confirmPending=r.stage==='confirm'&&/for (?:your|the new|the) reference|right suburb|登记吗|区对吗/i.test(r.text)
   this.injuryAsked=r.stage==='screen'&&!this.exposed
   this.memory.push({caller:auto?'[responder update]':this.words,agent:r.text})
   this.memory=this.memory.slice(-7)

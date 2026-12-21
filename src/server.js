@@ -34,11 +34,17 @@ function signed(req,body={}){
     return expected.length===given.length&&timingSafeEqual(expected,given);
   });
 }
+const browserReceipts=new Map()
+setInterval(()=>{for(const [key,item] of browserReceipts)if(item.until<Date.now())browserReceipts.delete(key)},60000).unref()
 const server=createServer(async(req,res)=>{
   const end=(status,data,type='text/plain')=>{
     res.writeHead(status,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
     res.end(data);
   };
+  if(req.url==='/call-reference'){
+    const item=browserReceipts.get(req.headers['x-call-key'])
+    return end(200,JSON.stringify({path:item&&item.until>Date.now()?item.path:null}),'application/json')
+  }
   if(['/call','/browser-token','/voice-sdk.js'].includes(req.url))return browser(req,res,end,host);
   if(['/qa.html','/qa0.js','/qa1.js','/qa2.js'].includes(req.url))return end(200,readFileSync(new URL('.'+req.url,import.meta.url)),req.url.endsWith('.js')?'application/javascript':'text/html');
   if(req.url==='/health')return end(200,JSON.stringify({ok:true,release:process.env.RENDER_GIT_COMMIT?.slice(0,8)||'local'}),'application/json');
@@ -68,8 +74,9 @@ const server=createServer(async(req,res)=>{
     const lang=(speech.includes('ElevenLabs')&&config.llmProvider==='vertex'&&languages.get(body.SpokenLanguage))||languages.get('en')
     const hello=config.llmProvider==='vertex'?lang.hello:greeting
     const audio=lang.code==='en'?'language="en-AU" transcriptionProvider="Deepgram" speechModel="nova-3"':'language="'+(lang.code==='zh'?'zh-CN':lang.code)+'" ttsLanguage="multi" transcriptionProvider="Deepgram" speechModel="'+(lang.code==='zh'?'nova-2':'nova-3')+'"'
+    const key=/^[a-f0-9]{32}$/.test(body.CallKey||'')?'<Parameter name="key" value="'+body.CallKey+'"/>':''
     const param=/^[0-9]{6}$/.test(body.DeskCode||'')?'<Parameter name="desk" value="'+body.DeskCode+'"/>':'';
-    return end(200,'<Response><Connect><ConversationRelay applicationReconnect="true" partialPrompts="true" hints="Carlton, Preston, Wattlebird Lane, snake, bitten, breathing" url="wss://'+host+'/ws" dtmfDetection="true" welcomeGreetingInterruptible="speech" reportInputDuringAgentSpeech="any" interruptible="speech" interruptSensitivity="high" preemptible="true" speechTimeout="650" '+audio+' '+speech+' welcomeGreeting="'+hello+'">'+(lang.code!=='en'?'<Parameter name="lang" value="'+lang.code+'"/>':'')+param+'</ConversationRelay></Connect></Response>','text/xml');
+    return end(200,'<Response><Connect><ConversationRelay applicationReconnect="true" partialPrompts="true" hints="Carlton, Preston, snake, bitten, breathing" url="wss://'+host+'/ws" dtmfDetection="true" welcomeGreetingInterruptible="speech" reportInputDuringAgentSpeech="any" interruptible="speech" interruptSensitivity="high" preemptible="true" speechTimeout="650" '+audio+' '+speech+' welcomeGreeting="'+hello+'">'+(lang.code!=='en'?'<Parameter name="lang" value="'+lang.code+'"/>':'')+key+param+'</ConversationRelay></Connect></Response>','text/xml');
   }
   end(404,'Not found');
 });
@@ -92,6 +99,7 @@ server.on('upgrade',(req,socket,head)=>{
       const session={channel,log,ws,metrics};
       const Handler=local||config.llmProvider!=='vertex'?Call:LiveCall;
       session.call=new Handler(engine,trace,r=>{
+        if(session.call.browserKey&&r.receipt)browserReceipts.set(session.call.browserKey,{path:r.receipt,until:Date.now()+1800000})
         metrics.output(r);
         channel.event(r);
         log('response',{stage:r.stage,source:r.source,logicMs:r.ms,...(r.stage==='emergency'?{contact:r.decision}:{})});
@@ -109,6 +117,7 @@ server.on('upgrade',(req,socket,head)=>{
         if(!state)return ws.close(1008);
         state.metrics.input(m);
         if(m.connectionType!=='reconnect'){
+          if(/^[a-f0-9]{32}$/.test(m.customParameters?.key||''))state.call.browserKey=m.customParameters.key
           state.call.locale=languages.get(m.customParameters?.lang)||languages.get('en')
           state.call.zh=state.call.locale.code==='zh'
         }
