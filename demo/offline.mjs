@@ -17,7 +17,7 @@ const memory={prepare(sql){return {
 const engine=new SnakeEngine(memory);
 function show(id){
  const d=records.get(id);
- $('proof').textContent=id+' · '+(!d?'Reference not found':d.cancelled?'Cancelled · Emergency override':d.name+' · '+d.eta+' min · Simulation only');
+ $('proof').textContent=id+' · '+(!d?'Reference not found':d.cancelled?'Cancelled · Emergency override':d.name+' · '+d.eta+' min · No responder sent');
 }
 class LocalSession{
  constructor(){this.readyState=1;this.call=new Call(engine,crypto.randomUUID(),r=>{

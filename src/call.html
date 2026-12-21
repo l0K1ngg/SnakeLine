@@ -2,13 +2,13 @@
 <title>SnakeLine · Browser call</title>
 <style>
 body{background:#103f36;color:#fffcef;display:grid;place-items:center;min-height:100svh;margin:0;font:17px/1.5 system-ui}main{max-width:430px;padding:28px}small{letter-spacing:2px;color:#cbef86}h1{font-size:52px;margin:18px 0;letter-spacing:-3px}section{background:#fffcef;color:#123c33;padding:22px;border-radius:22px}button,input{font:inherit;border:0;border-radius:12px;padding:12px;box-sizing:border-box}button{font-weight:bold;background:#c3ed80;color:#153e34;cursor:pointer}button:disabled{opacity:.5;cursor:default}#stop{background:#963b24;color:white}input{width:100%;border:1px solid #859e94;margin:8px 0 18px}a{color:#cbef86}output{display:block;font-weight:650;margin-bottom:18px}footer{font-size:14px;margin-top:24px}
-</style><main><small>AUSTRALIA / VOICE SIMULATION</small><h1>SnakeLine</h1>
-<p>Report a fictional sighting in English. Allow microphone access when prompted. No real responder will be sent.</p>
+</style><main><small>AUSTRALIA / DEMO MODE</small><h1>SnakeLine</h1>
+<p>Use a made-up address and allow microphone access. No responder will be sent.</p>
 <section><output id="state" role="status">Loading voice…</output>
 <label>Dispatch pairing code · optional<input id="code" inputmode="numeric" maxlength="6" placeholder="6 digits from the desk"></label>
 <button id="start" disabled>Call SnakeLine</button> <button id="stop" disabled>Hang up</button></section>
 <p><a href="/" target="_blank" rel="noopener">Open dispatch desk ↗</a></p>
-<footer>Uses Twilio demo credits. In an Australian emergency call 000 directly. This demo cannot contact emergency services.</footer></main>
+<footer>In an Australian emergency, call 000 directly. SnakeLine cannot contact emergency services.</footer></main>
 <script src="/voice-sdk.js"></script><script>
 const el=id=>document.getElementById(id),start=el('start'),stop=el('stop'),code=el('code'),say=t=>el('state').textContent=t
 let active

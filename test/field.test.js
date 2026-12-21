@@ -66,10 +66,10 @@ for(const phrase of ['No, I am shaking','No, we are terrified','No, I am freakin
   const {say,db}=await exercise(0);assert.match((await say(phrase)).text,/One step/);db.close();
  });
 }
-test('model outage requires fresh verbal approval',async()=>{
+for(const approval of ['confirm request','confirm simulation'])test('model outage requires fresh verbal approval / '+approval,async()=>{
  const {say,db}=await exercise(4,async()=>{throw Error('offline')});
  assert.ok(!(await say('Yes')).receipt);
- assert.equal((await say('confirm simulation')).stage,'done');db.close();
+ assert.equal((await say(approval)).stage,'done');db.close();
 });
 test('recovery binds both identifiers and preserves alarm, then expires',async()=>{
  const {say,call,db}=await exercise(4);const sessions=new RelaySessions(15);

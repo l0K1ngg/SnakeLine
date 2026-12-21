@@ -40,7 +40,7 @@ function teamClient(){
    el('job').textContent=r.stage==='emergency'?'Emergency lock':r.revoked?'Offer withdrawn':open?(r.accepted?'Accepted':'New offer'):'Waiting for confirmation';
    el('unit').textContent=open?r.catcher+' · '+r.place+' · '+r.eta+' min':'No active offer';
    el('assignment').textContent=open?r.receipt.slice(9)+'  /  '+r.priority+' priority':r.revoked?r.revoked.slice(9)+'  /  Cancelled':'';
-   el('message').textContent=open?'Simulated job only. Do not travel.':r.decision||'Waiting for the next update.';
+   el('message').textContent=open?'Review the offer below. Do not travel.':r.decision||'Waiting for the next update.';
    el('scene').textContent=r.evidence||'';
    if(open)el('etaValue').value=r.eta;
  }

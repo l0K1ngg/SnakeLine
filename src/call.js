@@ -1,5 +1,5 @@
 import {scanRedFlags, unsafeRequest, EMERGENCY_SCRIPT, SAFETY_INSTRUCTIONS} from './safety.js';
-export const greeting='SnakeLine. AI simulation only. Stay well away. Has anyone been bitten or had trouble breathing?';
+export const greeting='Welcome to the SnakeLine AI demo. Stay well away from the snake. Has anyone been bitten or had trouble breathing?';
 const places='carlton fitzroy brunswick richmond collingwood northcote footscray melbourne cbd preston reservoir coburg thomastown epping lalor bundoora ringwood doncaster balwyn camberwell hawthorn kew sunshine werribee williamstown altona brisbane ipswich logan caboolture redcliffe strathpine sydney parramatta blacktown chatswood bondi manly hornsby'.split(' ').concat(['box hill','point cook','hoppers crossing']);
 export class Call {
   constructor(engine,id,send,classify) {
@@ -16,12 +16,12 @@ export class Call {
     if(decline){
       this.receipt=null;
       this.stage=result.error?'location':'confirm';
-      this.question=result.error?'The match declined. I cancelled the reference. No backup is available. Which other demo suburb?':
+      this.question=result.error?'The match declined. I cancelled the reference. No backup is available. Which other suburb should I check?':
         'The match declined. Old reference cancelled. Backup is '+s.catcher.name+', about '+s.catcher.eta_min+' minutes. Confirm twelve Wattlebird Lane, '+this.place+' again?';
       if(result.error)this.place=this.remembered=null;
     }
     const decision=decline?'Declined · reference cancelled':action==='accept'?'Responder accepted':'ETA updated';
-    const text=decline?this.question:'Simulation only. '+s.catcher.name+(action==='accept'?' accepted. Estimate, ':' updated the estimate to ')+s.catcher.eta_min+' minutes. No one is coming.';
+    const text=decline?this.question:s.catcher.name+(action==='accept'?' accepted the request. Estimated time, ':' updated the estimate to ')+s.catcher.eta_min+' minutes.';
     this.send({stage:this.stage,prior:'done',text,decision,source:'responder',ms:0,priority:this.priority,
       place:this.place,catcher:s.catcher?.name,coverage:s.catcher?s.coverage:undefined,eta:s.catcher?.eta_min,
       receipt:this.receipt,revoked:decline?receipt:undefined,accepted:!!s.dispatch?.accepted,evidence:this.evidence});
@@ -108,7 +108,7 @@ export class Call {
         decision=scene.exit?'Exit blocked':scene.separated?'Exposure unresolved':'Sighting lost';
         return ask('hold',(revoked?'Reference cancelled. ':'')+(scene.exit||scene.separated?
           'Keep away. Do not cross its path or go back. If in immediate danger in Australia, call triple zero now. Is everyone safely away?':
-          'I paused the simulation. Stay away and do not look for it. We can only resume if it is already visible from safety.'));
+          'I paused the request. Stay away and do not look for it. We can only resume if it is already visible from safety.'));
       }
       if(this.stage==='hold'){
         decision='Safety recheck';
@@ -121,28 +121,28 @@ export class Call {
       if(/\b(?:child|kids?|baby|son|daughter|dog|cat|pet)\b/.test(t))this.features.kids_or_pets_present=true;
       this.priority='High';this.features.exposureChange=true;
       decision=revoked?'Reference cancelled':moved?'Snake moved':'Distance changed';
-      this.question=(revoked?'Simulation cancelled. ':'')+'Keep well away. If in immediate danger in Australia call triple zero. Are you safely away?';
+      this.question=(revoked?'Request cancelled. ':'')+'Keep well away. If in immediate danger in Australia call triple zero. Are you safely away?';
       return emit('distance',this.question);
     }
     if(unsafeRequest.test(t)&&!/^it(?:'s| is) coming closer[.! ]*$/.test(t)){source='blocked';return block();}
     if(!t||/^(?:hello|are you there|can you hear me)[.?! ]*$/.test(t))
       return emit(this.stage,"I'm here. "+(this.question||greeting),this.receipt);
     if(this.stage==='confirm'&&/^(?:why|how long|who is it|what address)[?.! ]*$/.test(t))
-      return emit('confirm','This is a fictional match based on coverage and availability. '+this.question);
+      return emit('confirm','I matched by location and availability. '+this.question);
     if(/^(?:please )?(?:repeat|say (?:it|that) again|come again|pardon|sorry|what was that)[.?! ]*$/.test(t))
       return emit(this.stage,this.question||greeting,this.receipt);
     if(this.stage==='done'&&/^(?:thanks|thank you|bye|goodbye)[.! ]*$/.test(t))
-      return emit('done','Keep well away. This was a simulation. No responder is coming.',this.receipt);
+      return emit('done','Keep well away. No responder has been sent.',this.receipt);
     let info={};
     if(this.stage==='done'&&/^(?:what(?:'s| is) (?:my|the) (?:number|code|reference)|repeat (?:the |my )?(?:number|code|reference)|say that more slowly)[.?! ]*$/.test(t))
       return emit('done',this.question,this.receipt);
     if(this.stage==='done'&&/^(?:eta|what is the eta|how long|status|who accepted)[.?! ]*$/.test(t)){
       const d=this.engine.session(this.id).dispatch;
-      return emit('done','Simulation only. '+d.catcher_name+(d.accepted?' accepted. ':' has not accepted yet. ')+d.eta_min+' minutes estimated. No one is coming.',this.receipt);
+      return emit('done',d.catcher_name+(d.accepted?' accepted. ':' has not accepted yet. ')+d.eta_min+' minutes estimated.',this.receipt);
     }
     if(this.stage==='done'&&/^(?:is (?:anyone|someone|a catcher) coming|how (?:long|far away)|when will (?:they|he|she) (?:arrive|get here))[.?! ]*$/.test(t))
-      return emit('done','No one is coming. This is a simulation only. Keep well away. In an Australian emergency call triple zero.',this.receipt);
-    const manualConfirm=this.needsRecheck&&this.stage==='confirm'&&/^confirm simulation[.! ]*$/.test(t);
+      return emit('done','No one is coming. Keep well away. In an Australian emergency call triple zero.',this.receipt);
+    const manualConfirm=this.needsRecheck&&this.stage==='confirm'&&/^confirm (?:simulation|request)[.! ]*$/.test(t);
     this.needsRecheck=false;
     const fastAnswer=/^(?:yes|yeah|yep|no|nope|correct|confirmed|yes please|that is correct|that's right|confirm|no one was bitten|nobody was bitten)[.! ]*$/.test(t);
     if(this.classify && !manualConfirm && (!fastAnswer||this.stage==='confirm') && ['screen','distance','observe','location','confirm','done'].includes(this.stage)){
@@ -178,10 +178,10 @@ export class Call {
       if(movement)this.features.indoors=true;
       if(exposure||movement){
         this.priority='High';this.features.exposureChange=true;
-        return ask('distance','The situation changed. I cancelled the simulation. Keep everyone well away. Are you all safely away?');
+        return ask('distance','The situation changed. I cancelled the request. Keep everyone well away. Are you all safely away?');
       }
       this.remembered=null;
-      return ask('location','The old reference is cancelled. Which demo suburb should I use now?');
+      return ask('location','The old reference is cancelled. Which suburb should I use now?');
     }
     const colour=t.match(/\b(brown|tan|green|black|copper|grey|olive|dark|yellow)\b/)?.[0];
     if(colour)this.features.colour=colour;
@@ -233,28 +233,28 @@ export class Call {
         return ask('location',mentioned.length?'I heard more than one suburb. Which one should I use?':'I could not match that suburb. Try Carlton or Preston.');
       }
       const c=this.engine.findCatcher(this.id,p);
-      if(c.error){this.place=this.remembered=null;return ask('location','No qualified responder is available there. No booking was made. Which other demo suburb should we try?');}
+      if(c.error){this.place=this.remembered=null;return ask('location','No qualified responder is available there. No booking was made. Which other suburb should we try?');}
       const replacement=previous&&previous!==this.engine.session(this.id).catcher.id;
       const changed=this.place!==p;
       this.place=this.remembered=p;
       if(decision||this.stage!=='confirm'||changed||replacement||mentioned.length){
         const lead=this.stage==='confirm'&&changed?'Updated to '+p+'. ':replacement?'Availability changed. ':intro;
-        return ask('confirm',lead+(c.matched_suburb?'Demo match, ':'Metro backup, ')+c.catcher_name+', about '+c.eta_min+' minutes. Confirm the fictional address, twelve Wattlebird Lane, '+p+'?');
+        return ask('confirm',lead+(c.matched_suburb?'I found a local match, ':'Metro backup, ')+c.catcher_name+', about '+c.eta_min+' minutes. Can you confirm twelve Wattlebird Lane, '+p+'?');
       }
     }
     if(!manualConfirm&&!/^(?:yes|yeah|yep|correct|confirmed|confirm|that is correct|that's right|yes please|yes that's correct|yes that is correct|yes that's right)[.! ]*$/.test(t.replace(/,/g,''))){
       if(!/^(?:no|nope|wrong|cancel|change|incorrect)\b/.test(t))
         return ask('confirm','I have not booked anything. Is twelve Wattlebird Lane in '+this.place+' correct? Please say yes or no.');
       this.place=this.remembered=null;this.engine.session(this.id).catcher=null;
-      return ask('location','Nothing booked. Which demo suburb should I use?');}
+      return ask('location','Nothing booked. Which suburb should I use?');}
     if(source==='fallback'){
       this.needsRecheck=true;
-      return ask('confirm','The AI check is unavailable. No booking was made. Say confirm simulation to use the rules-only demo.');
+      return ask('confirm','The AI check is unavailable. No booking was made. Say confirm request to continue without the AI check.');
     }
     const d=this.engine.createDispatch(this.id,'','12 Wattlebird Lane, '+this.place);
     if(!d.dispatch_id)return ask('location','No booking was made. Please repeat your suburb.');
     this.receipt=d.receipt_path;
-    this.question='Simulation only. No one is coming. Your reference is S N K, '+d.dispatch_id.slice(4).split('').map(x=>({A:'Alpha',B:'Bravo',C:'Charlie',D:'Delta',E:'Echo',F:'Foxtrot'}[x]||x)).join(', ')+'. Enter it on the SnakeLine demo page. Say repeat to hear it again.';
+    this.question='Your reference is S N K, '+d.dispatch_id.slice(4).split('').map(x=>({A:'Alpha',B:'Bravo',C:'Charlie',D:'Delta',E:'Echo',F:'Foxtrot'}[x]||x)).join(', ')+'. No responder has been sent. Say repeat to hear the number again.';
     emit('done',this.question,this.receipt);
   }
 }

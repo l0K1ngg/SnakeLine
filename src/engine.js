@@ -151,8 +151,8 @@ export class SnakeEngine {
       suspected_species: s.assessment.suspected, address,
       receipt_path: `/receipt/${id}`,
       say_to_caller: `Your dispatch number is ${id.split('').join(' ')}. ` +
-        `${s.catcher.name}, simulated match, no one is coming — about ` +
-        `${s.catcher.eta_min} minutes. Keep well away. This is a simulation only.`,
+        `${s.catcher.name}, estimated time ` +
+        `${s.catcher.eta_min} minutes. No responder has been sent. Keep well away.`,
       safety_instructions: SAFETY_INSTRUCTIONS,
     };
     return s.dispatch;
