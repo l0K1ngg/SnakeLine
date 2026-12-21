@@ -1,6 +1,6 @@
 import {Call} from './call.js'
 import {scanRedFlags,unsafeRequest} from './safety.js'
-import {converse} from './llm.js'
+import {converse,localize} from './llm.js'
 
 const urgent=t=>scanRedFlags(t)||/被蛇咬|咬了我|喘不过气|不能呼吸|呼吸困难/.test(t)
 const close=/danger ?zone|within reach|right (?:here|in front|next)|at my feet|coming (?:closer|toward)|too close|脚边|眼前|危险区/i
@@ -12,8 +12,9 @@ export class LiveCall extends Call{
   super(engine,id,r=>this.deliver(r))
   this.model=model;this.out=send;this.memory=[];this.round=0
  }
- close(){this.pending?.abort();this.memory=[];super.close()}
+ close(){this.translation?.abort();this.pending?.abort();this.memory=[];super.close()}
  respond(m){return !this.pending&&super.respond(m)}
+ get foreign(){return this.zh||!!this.locale&&this.locale.code!=='en'}
  tr(en,zh){return this.zh?zh:en}
  deliver(r){
   const p=this.plan||{},pick=(a,b)=>this.tr(a,b)
@@ -71,7 +72,16 @@ export class LiveCall extends Call{
   this.injuryAsked=r.stage==='screen'&&!this.exposed
   this.memory.push({caller:auto?'[responder update]':this.words,agent:r.text})
   this.memory=this.memory.slice(-7)
-  this.out(r)
+  this.translation?.abort()
+  if(!this.foreign||this.zh||r.text===p.reply)return this.out(r)
+  const entry=this.memory.at(-1)
+  const controller=this.translation=new AbortController()
+  const finish=line=>{
+   if(controller.signal.aborted||this.closed)return
+   entry.agent=r.text=line
+   this.out(r)
+  }
+  localize(r.text,this.locale.name,AbortSignal.any([controller.signal,AbortSignal.timeout(2000)])).then(finish,()=>finish(r.text))
  }
  say(stage,text,decision,revoked){
   this.stage=stage;this.question=text;this.direct=text
@@ -106,6 +116,7 @@ export class LiveCall extends Call{
  support=0
  async receive(m){
   if(m.type==='interrupt'){
+   this.translation?.abort()
    const last=this.memory.at(-1)
    if(this.stage==='confirm')this.confirmPending=false
    if(last&&typeof m.utteranceUntilInterrupt==='string')last.agent=m.utteranceUntilInterrupt.slice(0,400)+' [interrupted]'
@@ -114,6 +125,7 @@ export class LiveCall extends Call{
   const t=String(m.voicePrompt||'').trim().slice(0,900)
   if(!t)return
   this.pending?.abort();this.pending=null
+  if(m.last!==false)this.translation?.abort()
   const round=++this.round
   this.words=t;this.plan=null;this.direct=null;this.started=performance.now()
   this.partial=m.last===false
@@ -122,25 +134,25 @@ export class LiveCall extends Call{
    return
   }
   if(this.partialAlarm){this.partialAlarm=false;if(help.test(t))this.called=true;if(/bitten|bite|bit me|咬/i.test(t))this.bite=true;if(/leg|ankle|arm|foot|hand|finger|toe|wrist|腿|手|脚/i.test(t))this.limb=true;return}
-  if(this.stage==='emergency'&&!this.checkBreathing&&!/not breathing|stopped breathing|unresponsive|没有呼吸|呼吸停止/i.test(t)){
+  if(this.stage==='emergency'&&(!this.checkBreathing||this.foreign)&&!/not breathing|stopped breathing|unresponsive|没有呼吸|呼吸停止/i.test(t)){
    const c=this.pending=new AbortController()
-   try{this.plan=await this.model({language:this.zh?'Mandarin Chinese':'Australian English',stage:'emergency',history:this.memory,caller:t},AbortSignal.any([c.signal,AbortSignal.timeout(1900)]))}catch{}
+   try{this.plan=await this.model({language:this.locale?.name||'Australian English',stage:'emergency',history:this.memory,caller:t},AbortSignal.any([c.signal,AbortSignal.timeout(1900)]))}catch{}
    if(this.closed||round!==this.round)return
    this.pending=null
-   return this.medical(this.zh?this.plan?.english||t:t)
+   return this.medical(this.foreign?this.plan?.english||t:t)
   }
   if(this.stage==='emergency'||urgent(t)||this.injuryAsked&&!this.exposed&&this.stage==='screen'&&/^(yes|maybe|possibly|有可能)[.!。 ]*$/i.test(t))return this.medical(t)
   const near=close.test(t),blocked=exit.test(t)
   let p={}
   if((this.exposed||(!near&&!blocked))&&!unsafeRequest.test(t)){
    const controller=this.pending=new AbortController()
-   try{p=await this.model({language:this.zh?'Mandarin Chinese':'Australian English',stage:this.stage,history:this.memory,known:this.features,suburb:this.remembered,caller:t},AbortSignal.any([controller.signal,AbortSignal.timeout(3000)]))}
+   try{p=await this.model({language:this.locale?.name||'Australian English',stage:this.stage,history:this.memory,known:this.features,suburb:this.remembered,caller:t},AbortSignal.any([controller.signal,AbortSignal.timeout(3000)]))}
    catch{}
    if(this.closed||round!==this.round)return
    this.pending=null
   }
   this.plan=p
-  let en=this.zh?p.english||t:t
+  let en=this.foreign?p.english||t:t
   if((!this.injuryAsked||p.unhurt===true||this.exposed)&&this.stage==='screen'&&/^(yes|yeah|maybe|possibly)\b/i.test(en)&&!urgent(en))en=en.replace(/^(yes|yeah|maybe|possibly)[,. ]*/i,'I see a snake. ')
   if(p.medical===true||urgent(en))return this.medical(en)
   const separated=/safely outside|safely away|well away|behind a closed door|door is shut|隔开了|已经安全/.test(en.toLowerCase())&&!/not |cannot|can't|没/.test(en)

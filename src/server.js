@@ -1,3 +1,4 @@
+import {languages} from './languages.js'
 import {browser} from './browser.js';
 import {createServer} from 'node:http';
 import {createHmac,timingSafeEqual,randomUUID} from 'node:crypto';
@@ -64,11 +65,11 @@ const server=createServer(async(req,res)=>{
     try{for await(const part of req){raw+=part;if(raw.length>16384)return end(413,'');}}catch{return end(400,'');}
     const body=Object.fromEntries(new URLSearchParams(raw));
     if(!signed(req,body))return end(403,'Forbidden');
-    const zh=body.SpokenLanguage==='zh'&&speech.includes('ElevenLabs');
-    const hello=zh?'你好，这里是 SnakeLine。你那边发生什么了？':config.llmProvider==='vertex'?"SnakeLine here. What's happening?":greeting;
-    const audio=zh?'language="zh-CN" ttsLanguage="multi" transcriptionProvider="Deepgram" speechModel="nova-2"':'language="en-AU" transcriptionProvider="Deepgram" speechModel="nova-3"';
+    const lang=(speech.includes('ElevenLabs')&&config.llmProvider==='vertex'&&languages.get(body.SpokenLanguage))||languages.get('en')
+    const hello=config.llmProvider==='vertex'?lang.hello:greeting
+    const audio=lang.code==='en'?'language="en-AU" transcriptionProvider="Deepgram" speechModel="nova-3"':'language="'+(lang.code==='zh'?'zh-CN':lang.code)+'" ttsLanguage="multi" transcriptionProvider="Deepgram" speechModel="'+(lang.code==='zh'?'nova-2':'nova-3')+'"'
     const param=/^[0-9]{6}$/.test(body.DeskCode||'')?'<Parameter name="desk" value="'+body.DeskCode+'"/>':'';
-    return end(200,'<Response><Connect><ConversationRelay applicationReconnect="true" partialPrompts="true" hints="Carlton, Preston, Wattlebird Lane, snake, bitten, breathing" url="wss://'+host+'/ws" dtmfDetection="true" welcomeGreetingInterruptible="speech" reportInputDuringAgentSpeech="any" interruptible="speech" interruptSensitivity="high" preemptible="true" speechTimeout="650" '+audio+' '+speech+' welcomeGreeting="'+hello+'">'+(zh?'<Parameter name="lang" value="zh"/>':'')+param+'</ConversationRelay></Connect></Response>','text/xml');
+    return end(200,'<Response><Connect><ConversationRelay applicationReconnect="true" partialPrompts="true" hints="Carlton, Preston, Wattlebird Lane, snake, bitten, breathing" url="wss://'+host+'/ws" dtmfDetection="true" welcomeGreetingInterruptible="speech" reportInputDuringAgentSpeech="any" interruptible="speech" interruptSensitivity="high" preemptible="true" speechTimeout="650" '+audio+' '+speech+' welcomeGreeting="'+hello+'">'+(lang.code!=='en'?'<Parameter name="lang" value="'+lang.code+'"/>':'')+param+'</ConversationRelay></Connect></Response>','text/xml');
   }
   end(404,'Not found');
 });
@@ -107,7 +108,10 @@ server.on('upgrade',(req,socket,head)=>{
         state=sessions.attach(m,ws,create);
         if(!state)return ws.close(1008);
         state.metrics.input(m);
-        if(m.connectionType!=='reconnect')state.call.zh=m.customParameters?.lang==='zh';
+        if(m.connectionType!=='reconnect'){
+          state.call.locale=languages.get(m.customParameters?.lang)||languages.get('en')
+          state.call.zh=state.call.locale.code==='zh'
+        }
         const code=m.customParameters?.desk;
         if(m.connectionType!=='reconnect'&&typeof code==='string'&&/^[0-9]{6}$/.test(code))
           for(const digit of code)state.channel.digit(digit);

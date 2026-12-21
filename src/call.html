@@ -5,11 +5,17 @@ body{background:#103f36;color:#fffcef;display:grid;place-items:center;min-height
 </style><main><small>VOICE / AUSTRALIA</small><h1>SnakeLine</h1>
 <p>Tell us what’s happening in your own words.</p>
 <section><output id="state" role="status">Loading voice…</output>
-<label>Language<select id="lang" style="display:block;font:inherit;color:inherit;background:white;margin:8px 0 18px;width:100%;padding:12px;border-radius:12px"><option value="en">English (Australia)</option><option value="zh">普通话 · Mandarin</option></select></label><label>Dispatch pairing code · optional<input id="code" inputmode="numeric" maxlength="6" placeholder="6 digits from the desk"></label>
+<label>Language<select id="lang" style="display:block;font:inherit;color:inherit;background:white;margin:8px 0 18px;width:100%;padding:12px;border-radius:12px"><!--languages--></select></label><label>Dispatch pairing code · optional<input id="code" inputmode="numeric" maxlength="6" placeholder="6 digits from the desk"></label>
 <button id="start" disabled>Call SnakeLine</button> <button id="stop" disabled>Hang up</button></section>
 <p><a href="/" target="_blank" rel="noopener">Open dispatch desk ↗</a></p>
 <footer>Voice assistant · Information and referrals only</footer></main>
 <script src="/voice-sdk.js"></script><script>
+const language=document.getElementById('lang')
+try{
+ const previous=localStorage.getItem('snake.language')
+ if([...language.options].some(o=>o.value===previous))language.value=previous
+ language.onchange=()=>{try{localStorage.setItem('snake.language',language.value)}catch{}}
+}catch{}
 const el=id=>document.getElementById(id),start=el('start'),stop=el('stop'),code=el('code'),say=t=>el('state').textContent=t
 let active
 const drill=location.hash==='#audio-test'
@@ -53,7 +59,7 @@ function finish(s,msg){
  if(drill)el('play').disabled=true
  s.device?.destroy()
  s.ctx?.close()
- start.disabled=code.disabled=false
+ language.disabled=start.disabled=code.disabled=false
  stop.disabled=true
  say(msg)
 }
@@ -64,7 +70,7 @@ start.onclick=async()=>{
  const digits=code.value.trim()
  if(digits&&!/^\d{6}$/.test(digits))return say('Enter six digits or leave the code blank.')
  const s=active={}
- start.disabled=code.disabled=true
+ language.disabled=start.disabled=code.disabled=true
  stop.disabled=false
  say('Connecting…')
  s.timer=setTimeout(()=>finish(s,'Connection timed out.'),45000)
@@ -84,7 +90,7 @@ start.onclick=async()=>{
   device.on('error',fail)
   say(drill?'Connecting synthetic input…':'Allow microphone access to connect…')
   const params=digits?{DeskCode:digits}:{}
-  if(el('lang').value==='zh')params.SpokenLanguage='zh'
+  if(language.value!=='en')params.SpokenLanguage=language.value
   const call=Object.keys(params).length?await device.connect({params}):await device.connect()
   say('Waiting for Twilio…')
   if(active!==s)return call.disconnect()

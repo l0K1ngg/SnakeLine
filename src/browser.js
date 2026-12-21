@@ -1,9 +1,10 @@
+import {options} from './languages.js'
 import {createRequire} from 'node:module'
 import {readFileSync} from 'node:fs'
 import {randomUUID} from 'node:crypto'
 import {isIP} from 'node:net'
 const require=createRequire(new URL('../browser/package.json',import.meta.url))
-const page=readFileSync(new URL('./call.html',import.meta.url))
+const page=readFileSync(new URL('./call.html',import.meta.url),'utf8').replace('<!--languages-->',options)
 let sdk,AccessToken
 try {
   sdk=readFileSync(new URL('../browser/node_modules/@twilio/voice-sdk/dist/twilio.min.js',import.meta.url))
