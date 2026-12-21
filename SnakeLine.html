@@ -28,6 +28,8 @@ function scanRedFlags(input='') {
   if(/\b(?:not breathing|breathing (?:is )?(?:getting harder|a lot harder|really hard)|air hunger|can barely breathe|struggling for breath|having a hard time breathing|went limp|stopped responding|cannot get (?:a|enough) breath|struck (?:at )?my (?:child|kid)|bitten or not)\b/i.test(input))return true;
   if(/\b(?:bitten|bit|bites?)\b.*\b(?:except|apart from|other than)\b|\b(?:not sure|unsure|uncertain|doubt|maybe|possibly)\b.*\b(?:bitten|bit|bites?)\b/i.test(input))return true;
   const text=input.toLowerCase().replace(/\s+/g,' ').replaceAll('’',"'")
+    .replace(/\b(?:not|never|haven't been|hadn't been|weren't|didn't get|did not get|haven't got|wasn't|was not|have not been|has not been) (?:been |gotten )?(?:bitten|bit)\b/g,'')
+    .replace(/\b(?:didn't|did not|never) bite (?:me|us|him|her|anyone|anybody)\b/g,'')
     .replace(/\b(?:no bites?|no trouble breathing|no breathing difficulties|no difficulty breathing)\b(?!\s+(?:marks?|yet))/g,'')
     .replace(/\b(?:no one|nobody|none of us) (?:(?:has been|was|got|is) )?(?:bitten|bit)\b/g,'')
     .replace(/\b(?:wasn't|was not|hasn't been|have not been) bitten\b/g,'')
@@ -294,10 +296,11 @@ class Call {
       if(!['garden','yard','patio'].includes(zone))this.features.indoors=true;
       this.features.exposureChange=true;this.priority='High';
     }
-    const peopleSafe=/\b(?:kids?|child|children|son|daughter|baby|everyone) (?:is |are )?(?:safe|outside|away|in another room|behind a closed door)\b/.test(t);
-    const petSafe=/\b(?:dog|cat|puppy|pets?) (?:is |are )?(?:safe|outside|away|in another room|behind a closed door)\b/.test(t);
+    const peopleSafe=/\b(?:kids?|child|children|son|daughter|baby|everyone) (?:is |are )?(?:safe|well away|behind a closed door)\b/.test(t);
+    const petSafe=/\b(?:dog|cat|puppy|pets?) (?:is |are )?(?:safe|well away|behind a closed door)\b/.test(t);
     if(child)scene.people=peopleSafe&&!separated?'Child reported safe':separated?'Child exposed':'Child reported';
-    if(pet)scene.pet=petSafe&&!separated?'Pet reported safe':separated?'Pet exposed':'Pet reported';
+    const petOutside=/\b(?:dogs?|cats?|puppy|pets?)(?:'s| is| are)? (?:still |just )?(?:out(?:side)?(?: the door)?|in the yard|in the garden|on the porch)\b/.test(t);
+    if(pet)scene.pet=separated?'Pet exposed':petOutside?'Pet outside - safety unknown':petSafe?'Pet reported safe':'Pet safety unknown';
     if(child||pet)this.features.kids_or_pets_present=true;
     if(blocked)scene.exit='Exit blocked';
     if(missing)scene.visibility='Location unknown';
@@ -308,8 +311,8 @@ class Call {
       if(visible&&!missing)scene.visibility=null;
       if(allSafe&&!blocked&&!separated&&!missing){
         scene.exit=null;scene.separated=false;
-        if(scene.people)scene.people='Child reported safe';
-        if(scene.pet)scene.pet='Pet reported safe';
+        if(child&&peopleSafe)scene.people='Child reported safe';
+        // A statement about people does not establish pet safety.
       }
       if(scene.exit||scene.visibility||scene.separated){
         withdraw();this.features.exposureChange=true;this.priority='High';

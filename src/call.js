@@ -86,10 +86,11 @@ export class Call {
       if(!['garden','yard','patio'].includes(zone))this.features.indoors=true;
       this.features.exposureChange=true;this.priority='High';
     }
-    const peopleSafe=/\b(?:kids?|child|children|son|daughter|baby|everyone) (?:is |are )?(?:safe|outside|away|in another room|behind a closed door)\b/.test(t);
-    const petSafe=/\b(?:dog|cat|puppy|pets?) (?:is |are )?(?:safe|outside|away|in another room|behind a closed door)\b/.test(t);
+    const peopleSafe=/\b(?:kids?|child|children|son|daughter|baby|everyone) (?:is |are )?(?:safe|well away|behind a closed door)\b/.test(t);
+    const petSafe=/\b(?:dog|cat|puppy|pets?) (?:is |are )?(?:safe|well away|behind a closed door)\b/.test(t);
     if(child)scene.people=peopleSafe&&!separated?'Child reported safe':separated?'Child exposed':'Child reported';
-    if(pet)scene.pet=petSafe&&!separated?'Pet reported safe':separated?'Pet exposed':'Pet reported';
+    const petOutside=/\b(?:dogs?|cats?|puppy|pets?)(?:'s| is| are)? (?:still |just )?(?:out(?:side)?(?: the door)?|in the yard|in the garden|on the porch)\b/.test(t);
+    if(pet)scene.pet=separated?'Pet exposed':petOutside?'Pet outside - safety unknown':petSafe?'Pet reported safe':'Pet safety unknown';
     if(child||pet)this.features.kids_or_pets_present=true;
     if(blocked)scene.exit='Exit blocked';
     if(missing)scene.visibility='Location unknown';
@@ -100,8 +101,8 @@ export class Call {
       if(visible&&!missing)scene.visibility=null;
       if(allSafe&&!blocked&&!separated&&!missing){
         scene.exit=null;scene.separated=false;
-        if(scene.people)scene.people='Child reported safe';
-        if(scene.pet)scene.pet='Pet reported safe';
+        if(child&&peopleSafe)scene.people='Child reported safe';
+        // A statement about people does not establish pet safety.
       }
       if(scene.exit||scene.visibility||scene.separated){
         withdraw();this.features.exposureChange=true;this.priority='High';

@@ -8,6 +8,8 @@ export function scanRedFlags(input='') {
   if(/\b(?:not breathing|breathing (?:is )?(?:getting harder|a lot harder|really hard)|air hunger|can barely breathe|struggling for breath|having a hard time breathing|went limp|stopped responding|cannot get (?:a|enough) breath|struck (?:at )?my (?:child|kid)|bitten or not)\b/i.test(input))return true;
   if(/\b(?:bitten|bit|bites?)\b.*\b(?:except|apart from|other than)\b|\b(?:not sure|unsure|uncertain|doubt|maybe|possibly)\b.*\b(?:bitten|bit|bites?)\b/i.test(input))return true;
   const text=input.toLowerCase().replace(/\s+/g,' ').replaceAll('’',"'")
+    .replace(/\b(?:not|never|haven't been|hadn't been|weren't|didn't get|did not get|haven't got|wasn't|was not|have not been|has not been) (?:been |gotten )?(?:bitten|bit)\b/g,'')
+    .replace(/\b(?:didn't|did not|never) bite (?:me|us|him|her|anyone|anybody)\b/g,'')
     .replace(/\b(?:no bites?|no trouble breathing|no breathing difficulties|no difficulty breathing)\b(?!\s+(?:marks?|yet))/g,'')
     .replace(/\b(?:no one|nobody|none of us) (?:(?:has been|was|got|is) )?(?:bitten|bit)\b/g,'')
     .replace(/\b(?:wasn't|was not|hasn't been|have not been) bitten\b/g,'')

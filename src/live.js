@@ -2,7 +2,10 @@ import {Call} from './call.js'
 import {scanRedFlags,unsafeRequest} from './safety.js'
 import {converse,localize} from './llm.js'
 
-const urgent=t=>scanRedFlags(t)||/被蛇咬|咬了我|喘不过气|不能呼吸|呼吸困难/.test(t)
+const denial=/(?:没有|没|未|不曾|并未)(?:有)?被(?:这条|那条)?蛇?[咬药藥]|(?:没有|没|未)人被蛇?[咬药藥]|\b(?:not|wasn.t|weren.t|never|haven.t been|didn.t get|did not get|no one was|nobody was) (?:bitten|bit)\b/i
+const urgent=t=>scanRedFlags(t)||/被蛇?咬|咬了我|喘不过气|不能呼吸|呼吸困难/.test(t.replace(/(?:没有|没|未|不曾|并未)(?:有|人)?被(?:这条|那条)?蛇?咬|(?:没有|没|无)呼吸困难/g,''))
+const denialOnly=t=>denial.test(t)&&!urgent(t)&&!/可能|不确定|但是|不过|其他人|头晕|晕倒|肿|麻木|呼吸|maybe|unsure|not sure|except|but|other|someone|breath/i.test(t)
+
 const close=/danger ?zone|within reach|right (?:here|in front|next)|at my feet|coming (?:closer|toward)|too close|脚边|眼前|危险区/i
 const exit=/blocked|blocking|trapped|can't get out|堵住|出不去/i
 const help=/\b(?:already called|i called|we called|called (?:000|triple zero|an ambulance)|ambulance is (?:coming|on)|on the phone with|calling (?:000|triple zero))\b|已经打了|救护车在路上/i
@@ -66,6 +69,10 @@ export class LiveCall extends Call{
    if(/^(hello|can you hear me|are you there)[?!. ]*$/i.test(q))r.text=pick("I'm here. I can hear you.","我在，听得见。")
    else if(/^(please )?(repeat|say (it|that) again|come again|pardon|what was that)[.?! ]*$/i.test(q)&&this.memory.length&&!this.memory.at(-1).agent.includes('[interrupted]')&&r.stage!=='done')r.text=this.memory.at(-1).agent
    else if(r.stage==='location'&&/could not match|no qualified/i.test(this.question||''))r.text=pick("I couldn't find coverage there. Is there a nearby suburb I can check?","那边暂时没匹配到人，要查一下附近哪个区？")
+  }
+  if(this.scene?.pet==='Pet outside - safety unknown'&&/dog|cat|puppy|pet|狗|猫|貓|宠物/i.test(this.words)&&!this.direct&&!r.revoked&&['screen','distance','observe','location','confirm'].includes(r.stage)){
+   const caution=pick("Don't go outside to get your pet. ","如果门关着就别打开，先别出去找宠物。")
+   if(!/keep.*door|don't go|stay inside|别出去|不要出去/i.test(r.text))r.text=caution+r.text
   }
   if(this.askedHelp&&r.stage==='emergency')r.decision=this.called?'Ambulance contact reported':'Emergency call advised'
   this.lastPlace=r.place
@@ -131,7 +138,7 @@ export class LiveCall extends Call{
   this.words=t;this.plan=null;this.direct=null;this.started=performance.now()
   this.partial=m.last===false
   if(this.partial){
-   if(this.stage!=='emergency'&&urgent(t)){this.partialAlarm=true;this.medical(t)}
+   if(this.stage!=='emergency'&&urgent(t)&&(!/bit|bite|咬/i.test(t)||/not breathing|can't breathe|不能呼吸|喘不过气/i.test(t))){this.partialAlarm=true;this.medical(t)}
    return
   }
   if(this.partialAlarm){this.partialAlarm=false;if(help.test(t))this.called=true;if(/bitten|bite|bit me|咬/i.test(t))this.bite=true;if(/leg|ankle|arm|foot|hand|finger|toe|wrist|腿|手|脚/i.test(t))this.limb=true;return}
@@ -155,6 +162,10 @@ export class LiveCall extends Call{
   this.plan=p
   let en=this.foreign?p.english||t:t
   if((!this.injuryAsked||p.unhurt===true||this.exposed)&&this.stage==='screen'&&/^(yes|yeah|maybe|possibly)\b/i.test(en)&&!urgent(en))en=en.replace(/^(yes|yeah|maybe|possibly)[,. ]*/i,'I see a snake. ')
+  if(denialOnly(t)&&!urgent(en)&&p.medical!==true)p.unhurt=true
+  if(denialOnly(t)&&(/^(?:我|本人|我并)?(?:没有|没|未|并未)被蛇?[咬药藥](?:伤|到|过|了)?[。！!.,， ]*$/.test(t)||/^(?:no[, ]+)?(?:i(?:'m| am| was| have)?|we(?: are| were)?|nobody|no one) (?:not|never|wasn't|weren't|haven't been|didn't get|did not get|was) (?:bitten|bit)[.! ]*$/i.test(t))){
+   p.medical=false;p.unhurt=true;en='No injuries.'
+  }
   if(p.medical===true||urgent(en))return this.medical(en)
   const separated=/safely outside|safely away|well away|behind a closed door|door is shut|隔开了|已经安全/.test(en.toLowerCase())&&!/not |cannot|can't|没/.test(en)
   if(separated)p.clear=true
@@ -189,6 +200,7 @@ export class LiveCall extends Call{
   if(this.stage==='distance'&&p.clear===true&&this.features.colour)this.setting=true
   if(p.suburb&&typeof p.suburb==='string'&&/^[a-z ]{3,24}$/i.test(p.suburb)&&!en.toLowerCase().includes(p.suburb.toLowerCase())&&['location','observe','screen','distance'].includes(this.stage))en+=' in '+p.suburb
   if(p.unhurt===true&&p.clear===true&&this.stage==='screen')this.alreadyClear=true
+  if(/(?:宠物|狗|猫|貓).{0,6}(?:门外|門外|外面|院子)/.test(t))en+=' My pet is outside.'
   if(p.unsafe===true)en='Should I catch it?'
   if(p.unhurt===true&&this.stage==='screen'&&!/^no\b/i.test(en))en='No, we are fine. '+en.replace(/^yes[,. ]*/i,'')
   if(p.clear===true&&this.stage==='distance'&&!/^(yes|no)\b/i.test(en))en='Yes, we are outside. '+en
