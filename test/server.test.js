@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {Readable} from 'node:stream';
 import {Script} from 'node:vm';
 process.env.NODE_ENV='test';
+delete process.env.SNAKELINE_VOICE;
 process.env.DB_PATH=':memory:';
 process.env.PUBLIC_HOST='demo.example';
 process.env.TWILIO_AUTH_TOKEN='test-only';
@@ -36,7 +37,12 @@ test('valid signed voice webhook returns interruptible TwiML',async()=>{
  const signature=createHmac('sha1','test-only').update('https://demo.example/voiceCallSidCAexample').digest('base64');
  const req=Object.assign(Readable.from(['CallSid=CAexample']),{url:'/voice',method:'POST',headers:{'x-twilio-signature':signature}});
  const res={writeHead(status){this.status=status},end(body){this.body=String(body)}};
- await handle(req,res);assert.equal(res.status,200);assert.match(res.body,/preemptible="true"/);assert.match(res.body,/wss:\/\/demo.example\/ws/);
+ await handle(req,res);assert.equal(res.status,200);
+ assert.match(res.body,/ttsProvider="ElevenLabs" voice="L4bD71zGAYHMT7a6MLwc-v4-0\.55_0\.8"/);
+ assert.match(res.body,/language="en-AU"/);
+ assert.match(res.body,/welcomeGreetingInterruptible="speech"/);
+ assert.doesNotMatch(res.body,/<Dial/i);
+ assert.match(res.body,/preemptible="true"/);assert.match(res.body,/wss:\/\/demo.example\/ws/);
 });
 test('fixed caller audio contains no outbound dial or redirects',async()=>{
  for(let i=1;i<=20;i++){
