@@ -199,7 +199,11 @@ export class Call {
         decision=scene.exit?'Exit blocked':scene.separated?'Exposure unresolved':'Sighting lost';
         return ask('hold','Stay away. Do not cross its path or search for it. If in immediate danger in Australia call triple zero now. Is everyone safely away?');
       }
-      return ask('distance',(info.distressed===true||/\b(?:panic\w*|terrified|scared|shaking|freaking out)\b/.test(t)?"I'm here. One step at a time. ":'')+'Keep children and pets away. Are you safely away from the snake?');
+      if(this.alreadyClear){
+        this.alreadyClear=false;
+        this.stage='observe';
+        if(!this.setting&&!this.features.colour&&!this.remembered)return ask('observe','What do you remember about the sighting?');
+      }else return ask('distance',(info.distressed===true||/\b(?:panic\w*|terrified|scared|shaking|freaking out)\b/.test(t)?"I'm here. One step at a time. ":'')+'Keep children and pets away. Are you safely away from the snake?');
     }
     if(this.stage==='distance'){
       if(danger||/\b(?:still here with|within (?:a |one )?metre|right next to it|under my chair|in front of me|behind me|on my foot|at my feet)\b/.test(t)||!/^(yes|yeah|yep|correct|absolutely|yup|we are safe|i am safe)\b|\b(?:i'm|we're|i am|we are) (?:safely away|outside|well away|behind a closed door|in another room|at a safe distance)\b/.test(t)||/\b(?:not|close|near|but|beside|next to|unsafe|unsure|within reach|can't|cannot)\b/.test(t))

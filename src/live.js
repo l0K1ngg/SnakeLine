@@ -20,11 +20,7 @@ export class LiveCall extends Call{
   const auto=r.source==='responder'
   if(!auto){
    if(this.direct)r.text=this.direct
-   else if(r.stage==='distance'&&this.alreadyClear&&r.prior==='screen'){
-    this.alreadyClear=false
-    this.stage=r.stage='observe'
-    r.text=this.tr("Stay where you're protected. What do you remember about the sighting?","留在安全的地方就好。还记得刚才在哪里看到蛇吗？")
-   }
+
    else if(r.source==='blocked')r.text=pick("Please stay where you're protected. A photo isn't worth the risk. What do you remember from before?","先别靠近，也不用拍照。凭印象说就行，你还记得什么？")
    else if(p.next===r.stage&&p.reply&&safeLine(p.reply)&&!r.revoked&&['screen','distance','observe','location'].includes(r.stage))r.text=p.reply
    else if(r.stage==='hold'&&p.next==='hold'&&p.reply&&safeLine(p.reply))r.text=p.reply
@@ -114,7 +110,11 @@ export class LiveCall extends Call{
   this.plan=p
   let en=this.zh?p.english||t:t
   if(p.medical===true||urgent(en))return this.medical(en)
-  if(near||blocked||p.close===true||p.blocked===true){
+  const separated=/safely outside|safely away|well away|behind a closed door|door is shut|隔开了|已经安全/.test(en.toLowerCase())&&!/not |cannot|can't|没/.test(en)
+  if(separated)p.clear=true
+  const riskEvidence=/beside|close|feet|metre|meter|reach|next to|toward|in front|back away|cornered|path|exit|between|trapped|block|under my|right by|foot|inches|身边|出口/i.test(en)
+  if(near||blocked||(!p.clear&&riskEvidence&&(p.close===true||p.blocked===true))){
+   if(p.unhurt||/no injuries|no bites|nobody hurt/i.test(en))this.unhurtBeforeExposure=true
    if(this.exposed&&this.askedRoute){
     return this.say(this.stage,this.tr("Don't try to squeeze past it. Let it move away on its own. What's between you and the snake right now?","不要从旁边挤过去，等它自己离开。你和蛇之间有什么能挡住它吗？"),'Checking escape route')
    }
@@ -131,6 +131,8 @@ export class LiveCall extends Call{
     return this.say(this.stage,this.tr("There isn't a magic number of metres. A closed door is a better guide. Can you stay out of its path without stepping past it?","没有统一的安全米数，关上的门更可靠。你能留在它的活动路线之外吗？"),'Checking separation')
    }
    this.exposed=false;this.askedRoute=false
+   if(this.unhurtBeforeExposure)p.unhurt=true
+   this.unhurtBeforeExposure=false
    if(this.stage==='screen'&&p.unhurt!==true){
     this.alreadyClear=true
     return this.say('screen',this.tr("Good, stay there. Was anyone bitten or having trouble breathing?","好，先留在那里。有人被咬或呼吸困难吗？"),'Check for injury')
@@ -140,7 +142,7 @@ export class LiveCall extends Call{
   if(p.suburb&&typeof p.suburb==='string'&&/^[a-z ]{3,24}$/i.test(p.suburb)&&!en.toLowerCase().includes(p.suburb.toLowerCase())&&['location','observe','screen','distance'].includes(this.stage))en+=' in '+p.suburb
   if(p.unhurt===true&&p.clear===true&&this.stage==='screen')this.alreadyClear=true
   if(p.unsafe===true)en='Should I catch it?'
-  if(p.unhurt===true&&this.stage==='screen'&&!/^no\b/i.test(en))en='No, we are fine. '+en
+  if(p.unhurt===true&&this.stage==='screen'&&!/^no\b/i.test(en))en='No, we are fine. '+en.replace(/^yes[,. ]*/i,'')
   if(p.clear===true&&this.stage==='distance'&&!/^(yes|no)\b/i.test(en))en='Yes, we are outside. '+en
   if(p.unknown===true&&this.stage==='observe')en='I do not know. '+en
   if(this.zh&&/^确认请求/.test(t))en='confirm request'
