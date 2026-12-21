@@ -11,7 +11,7 @@ export function scanRedFlags(input='') {
     .replace(/\b(?:not|never|haven't been|hadn't been|weren't|didn't get|did not get|haven't got|wasn't|was not|have not been|has not been) (?:been |gotten )?(?:bitten|bit)\b/g,'')
     .replace(/\b(?:didn't|did not|never) bite (?:me|us|him|her|anyone|anybody)\b/g,'')
     .replace(/\b(?:no bites?|no trouble breathing|no breathing difficulties|no difficulty breathing)\b(?!\s+(?:marks?|yet))/g,'')
-    .replace(/\b(?:no one|nobody|none of us) (?:(?:has been|was|got|is) )?(?:bitten|bit)\b/g,'')
+    .replace(/\b(?:no one|nobody|none of us)(?:'s been| has been| have been| was| got| is)? (?:bitten|bit)\b/g,'')
     .replace(/\b(?:wasn't|was not|hasn't been|have not been) bitten\b/g,'')
     .replace(/\b(?:a|little) bit (?=long|big|small|short|far|of |closer|away|scared)/g,'');
   const contact=text.replace(/\b(?:i|we)(?:'ve| have)? got (?:my (?:son|daughter)|her|him) (?:out|away|inside|outside)\b/g,'');

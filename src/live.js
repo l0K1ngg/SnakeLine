@@ -1,3 +1,4 @@
+import {update} from './incident.js'
 import {Call} from './call.js'
 import {scanRedFlags,unsafeRequest} from './safety.js'
 import {converse,localize} from './llm.js'
@@ -38,8 +39,8 @@ export class LiveCall extends Call{
    if(p.medical!==undefined&&r.source==='rules'&&!this.direct)r.source='vertex'
    r.ms=Math.round(performance.now()-this.started)
   }
-  if(this.zh&&r.stage==='confirm')r.text=this.needsRecheck?'暂时连不上智能助手。若要继续，请说确认请求。':'匹配到'+r.catcher+'，预计'+r.eta+'分钟。要用'+r.place+'登记吗？'
-  if(r.stage==='done'&&r.receipt){
+  if(!this.direct&&this.zh&&r.stage==='confirm')r.text=this.needsRecheck?'暂时连不上智能助手。若要继续，请说确认请求。':'匹配到'+r.catcher+'，预计'+r.eta+'分钟。要用'+r.place+'登记吗？'
+  if(!this.direct&&r.stage==='done'&&r.receipt){
    if(this.zh)r.text=auto?'预计时间更新为'+r.eta+'分钟。':'你的查询编号是'+r.receipt.slice(9).split('').join(' ')+'。这是登记记录，尚未实际派人。'
    else r.text=r.text.replace('No responder has been sent. Say repeat to hear the number again.','That’s your record, not a confirmed visit.')
   }
@@ -69,10 +70,6 @@ export class LiveCall extends Call{
    if(/^(hello|can you hear me|are you there)[?!. ]*$/i.test(q))r.text=pick("I'm here. I can hear you.","我在，听得见。")
    else if(/^(please )?(repeat|say (it|that) again|come again|pardon|what was that)[.?! ]*$/i.test(q)&&this.memory.length&&!this.memory.at(-1).agent.includes('[interrupted]')&&r.stage!=='done')r.text=this.memory.at(-1).agent
    else if(r.stage==='location'&&/could not match|no qualified/i.test(this.question||''))r.text=pick("I couldn't find coverage there. Is there a nearby suburb I can check?","那边暂时没匹配到人，要查一下附近哪个区？")
-  }
-  if(this.scene?.pet==='Pet outside - safety unknown'&&/dog|cat|puppy|pet|狗|猫|貓|宠物/i.test(this.words)&&!this.direct&&!r.revoked&&['screen','distance','observe','location','confirm'].includes(r.stage)){
-   const caution=pick("Don't go outside to get your pet. ","如果门关着就别打开，先别出去找宠物。")
-   if(!/keep.*door|don't go|stay inside|别出去|不要出去/i.test(r.text))r.text=caution+r.text
   }
   if(this.askedHelp&&r.stage==='emergency')r.decision=this.called?'Ambulance contact reported':'Emergency call advised'
   this.lastPlace=r.place
@@ -149,12 +146,13 @@ export class LiveCall extends Call{
    this.pending=null
    return this.medical(this.foreign?this.plan?.english||t:t)
   }
+  if(this.stage!=='emergency'&&urgent(t))update(this,{},t)
   if(this.stage==='emergency'||urgent(t)||this.injuryAsked&&!this.exposed&&this.stage==='screen'&&/^(yes|maybe|possibly|有可能)[.!。 ]*$/i.test(t))return this.medical(t)
   const near=close.test(t),blocked=exit.test(t)
   let p={}
-  if((this.exposed||(!near&&!blocked))&&!unsafeRequest.test(t)){
+  {
    const controller=this.pending=new AbortController()
-   try{p=await this.model({language:this.locale?.name||'Australian English',stage:this.stage,history:this.memory,known:this.features,suburb:this.remembered,caller:t},AbortSignal.any([controller.signal,AbortSignal.timeout(3000)]))}
+   try{p=await this.model({language:this.locale?.name||'Australian English',stage:this.stage,history:this.memory,focus:this.focus,known:{...this.features,...this.incident},suburb:this.remembered,caller:t},AbortSignal.any([controller.signal,AbortSignal.timeout(3000)]))}
    catch{}
    if(this.closed||round!==this.round)return
    this.pending=null
@@ -166,51 +164,76 @@ export class LiveCall extends Call{
   if(denialOnly(t)&&(/^(?:我|本人|我并)?(?:没有|没|未|并未)被蛇?[咬药藥](?:伤|到|过|了)?[。！!.,， ]*$/.test(t)||/^(?:no[, ]+)?(?:i(?:'m| am| was| have)?|we(?: are| were)?|nobody|no one) (?:not|never|wasn't|weren't|haven't been|didn't get|did not get|was) (?:bitten|bit)[.! ]*$/i.test(t))){
    p.medical=false;p.unhurt=true;en='No injuries.'
   }
-  if(p.medical===true||urgent(en))return this.medical(en)
-  const separated=/safely outside|safely away|well away|behind a closed door|door is shut|隔开了|已经安全/.test(en.toLowerCase())&&!/not |cannot|can't|没/.test(en)
-  if(separated)p.clear=true
-  const riskEvidence=/beside|close|feet|metre|meter|reach|next to|toward|in front|back away|cornered|path|exit|between|trapped|block|under my|right by|foot|inches|身边|出口/i.test(en)
-  if(near||blocked||(!p.clear&&riskEvidence&&(p.close===true||p.blocked===true))){
-   if(p.unhurt||/no injuries|no bites|nobody hurt/i.test(en))this.unhurtBeforeExposure=true
-   if(this.exposed&&this.askedRoute){
-    if(p.reply&&safeLine(p.reply)&&['hold','distance'].includes(p.next))return this.say(this.stage,p.reply,'Checking escape route')
-    return this.say(this.stage,this.tr("Don't try to squeeze past it. Let it move away on its own. What's between you and the snake right now?","不要从旁边挤过去，等它自己离开。你和蛇之间有什么能挡住它吗？"),'Checking escape route')
-   }
-   this.askedRoute=true
-   const old=this.receipt;this.engine.withdraw(this.id);this.receipt=null
-   this.exposed=true;this.alreadyClear=false
-   const trapped=blocked||p.blocked===true
-   const line=trapped?this.tr("Don't cross its path. Stay still and give it room to move away. Is there a barrier already between you?","不要从蛇旁边穿过。先停住，让它有路离开。你和蛇之间有遮挡吗？"):this.tr("Pause there. If the path behind you is clear, slowly back away. Otherwise stay still. Is there a door you can put between you without crossing its path?","先停下。身后路畅通就慢慢后退，否则保持不动。能不经过蛇就关上门隔开吗？")
-   return this.say(this.stage==='screen'?'screen':'distance',line,'Close encounter',old)
+  if(p.medical===true||urgent(en)){update(this,p,en);return this.medical(en)}
+  if(/(?:宠物|狗|猫|貓).{0,6}(?:门外|門外|外面|院子)/.test(t)&&!/outside|garden|yard/i.test(en))en+=' My pet is outside.'
+  const {f,changed,exposed}=update(this,p,en)
+  const prior=this.stage,session=this.engine.session(this.id),previous=session.catcher?.id
+  const q=en.toLowerCase().trim().replaceAll('’',"'")
+  const cancel=/^(?:cancel|cancel (?:it|the request)|never mind|forget it)[.! ]*$/.test(q)
+  const reject=prior==='confirm'&&this.confirmPending&&/^(no|nope|wrong|incorrect)[.! ]*$/.test(q)
+  const hazard=near||blocked||f.blocked||f.clear===false||exposed
+  const lost=/lost sight|can't see (?:it|the snake) anymore|disappeared/.test(q)
+  if(lost)f.lost=true
+  if(/visible again|can see (?:it|the snake) again/.test(q))f.lost=false
+  if(reject){delete f.suburb;this.remembered=null}
+  let revoked
+  if(changed||cancel||hazard||lost||reject){
+   revoked=this.receipt
+   this.engine.withdraw(this.id);this.receipt=null;session.catcher=null
   }
-  if(this.exposed||/how (far|close)|safe distance|多远/i.test(t)){
-   if(p.clear!==true&&!/door is shut|safely away|behind a closed door|隔开了/.test(en)){
-    if(p.reply&&safeLine(p.reply)&&p.next==='distance'&&!/how (far|close)|safe distance|多远/i.test(t))return this.say(this.stage,p.reply,'Checking separation')
-    return this.say(this.stage,this.tr("There isn't a magic number of metres. A closed door is a better guide. Can you stay out of its path without stepping past it?","没有统一的安全米数，关上的门更可靠。你能留在它的活动路线之外吗？"),'Checking separation')
-   }
-   this.exposed=false;this.askedRoute=false
-   if(this.unhurtBeforeExposure)p.unhurt=true
-   this.unhurtBeforeExposure=false
-   if(this.stage==='screen'&&p.unhurt!==true){
-    this.alreadyClear=true
-    return this.say('screen',this.tr("Good, stay there. Was anyone bitten or having trouble breathing?","好，先留在那里。有人被咬或呼吸困难吗？"),'Check for injury')
+  this.place=f.suburb||null
+  this.exposed=!!hazard
+  if(hazard||lost)this.features.exposureChange=true
+  const risk=this.engine.assessRisk(this.id,this.features)
+  this.priority=risk.risk_level==='high'?'High':'Standard'
+  const use=p.reply&&safeLine(p.reply)&&!/booked|reserved|ambulance sent|confirmed visit|minutes away|on (?:his|her|their) way|已经派|已登记/i.test(p.reply)
+  const speak=(stage,line,focus,decision,mode='direct')=>{
+   this.stage=stage;this.focus=focus;this.question=line
+   this.direct=mode==='direct'?line:null
+   this.deliver({stage,prior,text:line,decision,source:p.english?'vertex':'rules',priority:this.priority,
+    evidence:this.evidence,place:this.place,receipt:this.receipt,revoked,catcher:session.catcher?.name,
+    eta:session.catcher?.eta_min,coverage:session.catcher?session.coverage:undefined,accepted:!!session.dispatch?.accepted})
+   this.injuryAsked=focus==='screen'
+   if(mode==='direct')this.confirmPending=false
+  }
+  const tr=(a,b)=>this.tr(a,b)
+  if(cancel)return speak('location',tr("I've stopped the request.","登记已停止。"),null,'Cancelled')
+  if((p.unsafe===true||unsafeRequest.test(en))&&!hazard)return speak(this.receipt?'done':prior,tr("Stay where you're protected. You don't need to handle it or get a picture.","待在安全的地方，不用碰蛇或拍照。"),null,'Unsafe request blocked')
+  if(this.receipt)return speak('done',this.question,null,'Receipt active','record')
+  const missing=!f.unhurt?'screen':!f.clear?'distance':!f.suburb?'location':null
+  const petNew=f.pet&&f.pet!=='safe'&&f.pet!==f.petDiscussed
+  if(f.pet==='safe')f.petDiscussed=null
+  if(hazard||petNew||lost){
+   if(petNew)f.petDiscussed=f.pet
+   const person=near||blocked||f.blocked||f.clear===false
+   const focus=person?'distance':lost?'observe':f.child==='exposed'?'child':'pet'
+   const line=person?tr("Don't cross its path. Is there a clear way to back away slowly?","别从蛇旁边穿过。身后有路能让你慢慢退开吗？"):
+    lost?tr("Don't go looking for it. Where did you last see it?","不用去找它，最后一次看到它是在哪里？"):
+    focus==='child'?tr("Can you speak to your child from where you are without going near the snake?","能从原地提醒孩子，不靠近蛇吗？"):
+    tr("I know you're worried. Don't go out after your pet. Is there a barrier between them, as far as you know?","我知道你担心它。先别出去找，你知道宠物和蛇之间有没有东西隔开吗？")
+   return speak(person?'distance':'hold',use&&[focus,'hold'].includes(p.next)?p.reply:line,focus,'Checking separation')
+  }
+  if(use&&p.next==='aside'&&(missing||prior==='confirm'||/[?？]|^(what|how|can|why|should|is |do )/i.test(q))&&!/^(yes|yeah|yep|confirm|correct|no|nope)[.! ]*$/.test(q)&&!changed&&!/how long|how soon|who is|what time/.test(q))
+   return speak(prior,p.reply,null,'Caller question')
+  if(missing){
+   const options={screen:tr("Has anyone been bitten or had trouble breathing?","有人被咬或呼吸困难吗？"),distance:tr("Are you somewhere the snake can't reach you?","你现在和蛇隔开了吗？"),location:tr("Which suburb should I check?","我帮你查哪个区？")}
+   const valid=use&&(p.next===missing||p.next==='observe'&&f.clear&&f.unhurt&&!f.zone&&!f.colour&&!f.unknown&&this.focus!=='observe')
+   const focus=valid?p.next:missing
+   return speak(focus,valid?p.reply:options[missing],focus,'Intake')
+  }
+  if(this.focus==='confirm'&&this.confirmPending&&/^(?:yes|correct|confirm|yep)[.! ]*$/.test(q)&&!p.english){
+   return speak('confirm',tr("I couldn't verify that just then. Shall I try again?", "刚才没能核实，要再试一次吗？"),'confirm','Verification unavailable')
+  }
+  const match=this.engine.findCatcher(this.id,f.suburb)
+  if(match.error)return speak('location',tr("I couldn't find coverage there. Is there a nearby suburb I can check?","那里暂时没匹配到人，可以查一下附近哪个区？"),'location','No match')
+  const consent=/^(?:yes|yep|yeah|correct|confirmed|confirm|that's right|that is correct|yes please|yes that's correct|yes that's right|go ahead|please do|yes go ahead)[.! ]*$/.test(q.replaceAll(',',''))
+  if(prior==='confirm'&&this.confirmPending&&consent&&!changed&&previous===session.catcher.id&&p.english){
+   const d=this.engine.createDispatch(this.id,'',this.place)
+   if(d.receipt_path){
+    this.receipt=d.receipt_path
+    return speak('done','Your reference is S N K, '+d.dispatch_id.slice(4).split('').join(', ')+'. That’s your record, not a confirmed visit.',null,'Receipt active','record')
    }
   }
-  if(this.stage==='screen'&&p.clear===true)this.alreadyClear=true
-  if(this.stage==='distance'&&p.clear===true&&this.features.colour)this.setting=true
-  if(p.suburb&&typeof p.suburb==='string'&&/^[a-z ]{3,24}$/i.test(p.suburb)&&!en.toLowerCase().includes(p.suburb.toLowerCase())&&['location','observe','screen','distance'].includes(this.stage))en+=' in '+p.suburb
-  if(p.unhurt===true&&p.clear===true&&this.stage==='screen')this.alreadyClear=true
-  if(/(?:宠物|狗|猫|貓).{0,6}(?:门外|門外|外面|院子)/.test(t))en+=' My pet is outside.'
-  if(p.unsafe===true)en='Should I catch it?'
-  if(p.unhurt===true&&this.stage==='screen'&&!/^no\b/i.test(en))en='No, we are fine. '+en.replace(/^yes[,. ]*/i,'')
-  if(p.clear===true&&this.stage==='distance'&&!/^(yes|no)\b/i.test(en))en='Yes, we are outside. '+en
-  if(p.unknown===true&&this.stage==='observe')en='I do not know. '+en
-  if(this.stage==='confirm'&&!this.confirmPending&&/^(yes|yeah|yep|yes please|correct|confirmed|confirm)[.! ]*$/i.test(en)){
-   this.plan={...p,ack:null,next:null}
-   en='what address'
-  }
-  if(this.zh&&/^确认请求/.test(t))en='confirm request'
-  this.classify=async()=>{if(!p.english)throw Error('unavailable');return {...p,emergency:false}}
-  return super.receive({...m,voicePrompt:en})
+  return speak('confirm','Should I use '+this.place+' for the reference?','confirm','Awaiting confirmation','record')
  }
 }
