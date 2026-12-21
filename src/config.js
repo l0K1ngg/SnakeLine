@@ -10,8 +10,8 @@ export const config = {
   openaiApiKey: process.env.OPENAI_API_KEY || '',
   openaiModel: process.env.OPENAI_MODEL || 'gpt-6-luna',
   openaiBaseUrl: process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1',
-  vertexRegion: process.env.VERTEX_REGION || 'global', // verified 2026-12-20: global + gemini-4-neon works on this project; gemini-2.5-flash 404s
-  vertexModel: process.env.VERTEX_MODEL || 'google/gemini-4-neon',
+  vertexRegion: process.env.VERTEX_REGION || 'global',
+  vertexModel: process.env.VERTEX_MODEL || 'google/gemini-3.1-flash-lite',
   vertexProject: process.env.VERTEX_PROJECT || '', // default: project_id from SA key
   vertexSaPath: process.env.VERTEX_SA_PATH || process.env.GOOGLE_APPLICATION_CREDENTIALS || './secrets/vertex-sa.json',
   twilioAccountSid: process.env.TWILIO_ACCOUNT_SID || '',

@@ -111,7 +111,7 @@ $('run').onclick=async()=>{
  await sleep(1250)
  }
  if(id===19){await wait(()=>first,4000);await sleep(1400);await speak(25,true);await sleep(28000);return s.end('Complete')}
- if(id===2){await wait(()=>first,6500);for(const i of [28,1,2,6,4,27])await speak(i);await sleep(8500);return s.end('Unpaired')}
+ if(id===2){await wait(()=>first,6500);for(const i of [28,1,2,13,4])await speak(i);await sleep(12000);return s.end('Unpaired')}
  await wait(()=>first,6500)
  await speak(({3:7,4:8,11:29,12:29,13:29,14:29,15:29,16:29,17:29,18:30,20:29})[id]??28)
  if(!last.stage||last.stage==='screen')await speak(28)

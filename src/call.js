@@ -147,7 +147,7 @@ export class Call {
     const fastAnswer=/^(?:yes|yeah|yep|no|nope|correct|confirmed|yes please|that is correct|that's right|confirm|no one was bitten|nobody was bitten)[.! ]*$/.test(t);
     if(this.classify && !manualConfirm && (!fastAnswer||this.stage==='confirm') && ['screen','distance','observe','location','confirm','done'].includes(this.stage)){
       this.busy=turn;this.controller=new AbortController();
-      const signal=AbortSignal.any([this.controller.signal,AbortSignal.timeout(this.stage==='confirm'?3200:1800)]);
+      const signal=AbortSignal.any([this.controller.signal,AbortSignal.timeout(this.stage==='confirm'?3200:3000)]);
       try{
         info=await Promise.race([this.classify(t,signal,this.stage),new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(Error('stop')),{once:true}))])||{};
         source='vertex';

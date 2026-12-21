@@ -122,3 +122,6 @@ server.on('upgrade',(req,socket,head)=>{
 });
 export {server,engine};
 if(process.env.NODE_ENV!=='test')server.listen(config.port,host?'0.0.0.0':'127.0.0.1');
+if(process.env.NODE_ENV!=='test'&&process.env.VERTEX_PROBE==='once'){
+ import('./vertex-check.js').then(m=>m.checkVertex()).catch(()=>console.warn('Vertex probe incomplete'))
+}

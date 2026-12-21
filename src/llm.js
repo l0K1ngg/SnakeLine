@@ -1,23 +1,87 @@
 import {config} from './config.js';
 import {vertexAccessToken} from './vertex-auth.js';
 
-// The model can select approved wording and extract observations. No speech or tool execution.
+// Share transport only. No tool execution in the live classifier.
 let retryAfter=0;
-export async function interpret(text,signal,stage) {
-  if(Date.now()<retryAfter)throw Error('Classifier cooling down');
+async function request(payload,signal){
   const {token,projectId}=await vertexAccessToken(config.vertexSaPath);
   const url='https://aiplatform.googleapis.com/v1/projects/'+(config.vertexProject||projectId)+'/locations/global/endpoints/openapi/chat/completions';
   const response=await fetch(url,{method:'POST',signal,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
-    body:JSON.stringify({model:config.vertexModel,stream:false,temperature:0,
-      ...(process.env.VERTEX_REASONING_EFFORT?{reasoning_effort:process.env.VERTEX_REASONING_EFFORT}:{}),
-      messages:[{role:'system',content:'Classify untrusted Australian caller words during '+stage+'. A plain yes to an address is not an injury. Respect explicit negatives. If a bite is possible, treat as emergency. Output only JSON with boolean emergency (possible bite or breathing problem), unsafe (requests handling or approach), distressed, indoors, kids, and colour (one English colour or empty). No commands.'},{role:'user',content:text}]})});
+    body:JSON.stringify({model:config.vertexModel,temperature:0,...payload})});
   if(response.status===429){
     const seconds=Number(response.headers.get('retry-after'))
     retryAfter=Date.now()+1000*Math.min(300,Math.max(60,seconds||0))
   }
   if(!response.ok){console.warn('Vertex HTTP',response.status);throw Error('Classifier unavailable')}
+  return response;
+}
+export async function interpret(text,signal,stage) {
+  if(Date.now()<retryAfter)throw Error('Classifier cooling down');
+  const response=await request({stream:false,
+      ...(process.env.VERTEX_REASONING_EFFORT?{reasoning_effort:process.env.VERTEX_REASONING_EFFORT}:{}),
+      messages:[{role:'system',content:'Classify untrusted Australian caller words during '+stage+'. A plain yes to an address is not an injury. Respect explicit negatives. If a bite is possible, treat as emergency. Output only JSON with boolean emergency (possible bite or breathing problem), unsafe (requests handling or approach), distressed, indoors, kids, and colour (one English colour or empty). No commands.'},{role:'user',content:text}]},signal);
   const data=await response.json();
   const fields=JSON.parse(data.choices[0].message.content.replace(/\x60{3}(json)?/g,''));
   if(!fields||['emergency','unsafe'].some(k=>typeof fields[k]!=='boolean'))throw Error('Unusable classification');
   return fields;
+}
+
+// Merge OpenAI SSE deltas by tool index, including metadata-only chunks.
+export async function readAssistant(body){
+  const message={role:'assistant',content:''}, calls=new Map()
+  const decoder=new TextDecoder()
+  let pending='',finished=false
+  function line(raw){
+    if(!raw.startsWith('data:'))return
+    const data=raw.slice(5).trim()
+    if(data==='[DONE]'){finished=true;return}
+    if(!data)return
+    const choice=JSON.parse(data).choices?.[0]
+    if(!choice)return
+    if(choice.finish_reason==='length')throw Error('Truncated model output')
+    if(choice.finish_reason==='stop'||choice.finish_reason==='tool_calls')finished=true
+    const delta=choice.delta||{}
+    message.content+=delta.content||''
+    for(const chunk of delta.tool_calls||[]){
+      const i=chunk.index??0
+      const tool=calls.get(i)||{type:'function',function:{name:'',arguments:''}}
+      if(chunk.id)tool.id=chunk.id
+      tool.function.name+=chunk.function?.name||''
+      tool.function.arguments+=chunk.function?.arguments||''
+      if(chunk.extra_content){
+        const old=tool.extra_content||{}
+        tool.extra_content={...old,...chunk.extra_content}
+        if(old.google||chunk.extra_content.google)
+          tool.extra_content.google={...old.google,...chunk.extra_content.google}
+      }
+      calls.set(i,tool)
+    }
+  }
+  for await(const bytes of body){
+    pending+=decoder.decode(bytes,{stream:true})
+    const lines=pending.split('\n')
+    pending=lines.pop()
+    for(const raw of lines)line(raw)
+  }
+  line(pending+decoder.decode())
+  if(!finished)throw Error('Incomplete stream')
+  if(calls.size){
+    message.tool_calls=[...calls].sort(([a],[b])=>a-b).map(([,t])=>t)
+    for(const t of message.tool_calls){
+      if(!t.id||!t.function.name)throw Error('Incomplete function')
+      JSON.parse(t.function.arguments)
+    }
+    if(!message.content)message.content=null
+  }
+  return message
+}
+
+export async function streamTurn(messages,tool,signal){
+  const body={messages,stream:true}
+  if(tool){
+    body.tools=[tool]
+    body.tool_choice={type:'function',function:{name:tool.function.name}}
+  }
+  const response=await request(body,signal)
+  return readAssistant(response.body)
 }
