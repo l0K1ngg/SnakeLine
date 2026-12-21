@@ -7,7 +7,7 @@ import {config} from './config.js';
 import {SnakeEngine} from './engine.js';
 import {openDb} from './db.js';
 import {Call,greeting} from './call.js';
-import {interpret} from './llm.js';
+import {LiveCall} from './live.js';
 import {PairDesk} from './pair.js';
 import {RelayMetrics} from './metrics.js';
 import {RelaySessions} from './relay.js';
@@ -49,9 +49,9 @@ const server=createServer(async(req,res)=>{
     const cancelled=d.state==='cancelled';
     const card=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>SnakeLine · Dispatch receipt</title>
     <style>body{background:#113e35;color:#153f36;font:17px/1.5 system-ui;margin:7vh auto;padding:18px;max-width:470px}main{background:#fffdf5;border-radius:22px;padding:8%}small{font:bold 13px monospace;letter-spacing:2px}h1{font:clamp(30px,8vw,50px) monospace;margin:24px 0;padding:18px 0;border-block:2px dashed #b7cbbc}b{color:${cancelled?'#982e16':'#154939'}}a{display:block;background:#cff584;padding:12px;text-align:center;text-decoration:none;color:inherit;border-radius:12px}</style>
-    <main><small>SNAKELINE / DEMO</small><h1>${d.id}</h1><b>${cancelled?'Cancelled · Situation changed':(d.state==='accepted'?'Accepted · ':'Awaiting responder · ')+d.catcher_name}</b>
+    <main><small>SNAKELINE / REFERENCE</small><h1>${d.id}</h1><b>${cancelled?'Cancelled · Situation changed':(d.state==='accepted'?'Accepted · ':'Awaiting responder · ')+d.catcher_name}</b>
     ${cancelled?'':'<p>Estimated travel time · '+d.eta_min+' minutes</p>'}
-    <p>No responder has been sent. In an Australian emergency call 000.</p><a href="/">Return to SnakeLine</a></main>`;
+    <p>Reference only · Not a confirmed field booking.</p><a href="/">Return to SnakeLine</a></main>`;
     return end(200,card+(d.state==='cancelled'?'':'<script>let checks=0;const timer=setInterval(async()=>{if(++checks>100)clearInterval(timer);try{const res=await fetch(location.href,{headers:{Accept:"application/json"}});if(res.ok){const r=await res.json();if(r.state!=="'+d.state+'"||r.eta!=='+d.eta_min+')location.reload()}}catch{}},3000)</script>'),'text/html');
   }
   const drill=req.url.match(/^\/caller\/(\d{1,2})\/(\d{6})$/);
@@ -64,8 +64,11 @@ const server=createServer(async(req,res)=>{
     try{for await(const part of req){raw+=part;if(raw.length>16384)return end(413,'');}}catch{return end(400,'');}
     const body=Object.fromEntries(new URLSearchParams(raw));
     if(!signed(req,body))return end(403,'Forbidden');
+    const zh=body.SpokenLanguage==='zh'&&speech.includes('ElevenLabs');
+    const hello=zh?'你好，我是 SnakeLine 的语音助手。你现在安全吗？有没有人可能被咬，或者呼吸困难？':greeting;
+    const audio=zh?'language="zh-CN" ttsLanguage="multi" transcriptionProvider="Deepgram" speechModel="nova-2"':'language="en-AU" transcriptionProvider="Deepgram" speechModel="nova-3"';
     const param=/^[0-9]{6}$/.test(body.DeskCode||'')?'<Parameter name="desk" value="'+body.DeskCode+'"/>':'';
-    return end(200,'<Response><Connect><ConversationRelay applicationReconnect="true" partialPrompts="true" hints="Carlton, Preston, Wattlebird Lane, snake, bitten, breathing" url="wss://'+host+'/ws" dtmfDetection="true" welcomeGreetingInterruptible="speech" reportInputDuringAgentSpeech="any" interruptible="speech" interruptSensitivity="high" preemptible="true" speechTimeout="650" language="en-AU" transcriptionProvider="Deepgram" speechModel="nova-3" '+speech+' welcomeGreeting="'+greeting+'">'+param+'</ConversationRelay></Connect></Response>','text/xml');
+    return end(200,'<Response><Connect><ConversationRelay applicationReconnect="true" partialPrompts="true" hints="Carlton, Preston, Wattlebird Lane, snake, bitten, breathing" url="wss://'+host+'/ws" dtmfDetection="true" welcomeGreetingInterruptible="speech" reportInputDuringAgentSpeech="any" interruptible="speech" interruptSensitivity="high" preemptible="true" speechTimeout="650" '+audio+' '+speech+' welcomeGreeting="'+hello+'">'+(zh?'<Parameter name="lang" value="zh"/>':'')+param+'</ConversationRelay></Connect></Response>','text/xml');
   }
   end(404,'Not found');
 });
@@ -86,12 +89,13 @@ server.on('upgrade',(req,socket,head)=>{
         if(!local)console.info(JSON.stringify({trace,event,elapsedMs:Math.round(performance.now()-began),...extra}));
       };
       const session={channel,log,ws,metrics};
-      session.call=new Call(engine,trace,r=>{
+      const Handler=local||config.llmProvider!=='vertex'?Call:LiveCall;
+      session.call=new Handler(engine,trace,r=>{
         metrics.output(r);
         channel.event(r);
-        log('response',{stage:r.stage,source:r.source,logicMs:r.ms});
-        if(session.ws?.readyState===1)session.ws.send(JSON.stringify(local?r:{type:'text',token:r.text,last:true,interruptible:r.stage!=='emergency'}));
-      },!local&&config.llmProvider==='vertex'?interpret:null);
+        log('response',{stage:r.stage,source:r.source,logicMs:r.ms,...(r.stage==='emergency'?{contact:r.decision}:{})});
+        if(session.ws?.readyState===1)session.ws.send(JSON.stringify(local?r:{type:'text',token:r.text,last:true,interruptible:true}));
+      });
       return session;
     }
     let state=local?create():null;
@@ -103,6 +107,7 @@ server.on('upgrade',(req,socket,head)=>{
         state=sessions.attach(m,ws,create);
         if(!state)return ws.close(1008);
         state.metrics.input(m);
+        if(m.connectionType!=='reconnect')state.call.zh=m.customParameters?.lang==='zh';
         const code=m.customParameters?.desk;
         if(m.connectionType!=='reconnect'&&typeof code==='string'&&/^[0-9]{6}$/.test(code))
           for(const digit of code)state.channel.digit(digit);

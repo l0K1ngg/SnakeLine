@@ -7,17 +7,6 @@ function setupTeam(fragment){
  el('crewLink').href=location.pathname+'#'+fragment;
  el('crewLink').hidden=false;
 }
-function startTeam(){
- if(typeof BroadcastChannel==='undefined'||typeof window==='undefined')return;
- bridge?.postMessage({type:'ended'});bridge?.close();
- const key='local-'+crypto.randomUUID();
- bridge=new BroadcastChannel(key);
- bridge.onmessage=({data})=>{
-   if(data?.type==='hello')bridge.postMessage(lastState);
-   else if(!data||!active.respond(data))bridge.postMessage({type:'refused'});
- };
- setupTeam(key);
-}
 function teamClient(){
  const [fragment,kind,id]=teamPage;
  el('desk').hidden=el('timeline').hidden=true;

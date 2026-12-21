@@ -1,5 +1,5 @@
 import {scanRedFlags, unsafeRequest, EMERGENCY_SCRIPT, SAFETY_INSTRUCTIONS} from './safety.js';
-export const greeting='Welcome to the SnakeLine AI demo. Stay well away from the snake. Has anyone been bitten or had trouble breathing?';
+export const greeting='SnakeLine here. Take your time. Has anyone been bitten or had trouble breathing?';
 const places='carlton fitzroy brunswick richmond collingwood northcote footscray melbourne cbd preston reservoir coburg thomastown epping lalor bundoora ringwood doncaster balwyn camberwell hawthorn kew sunshine werribee williamstown altona brisbane ipswich logan caboolture redcliffe strathpine sydney parramatta blacktown chatswood bondi manly hornsby'.split(' ').concat(['box hill','point cook','hoppers crossing']);
 export class Call {
   constructor(engine,id,send,classify) {
