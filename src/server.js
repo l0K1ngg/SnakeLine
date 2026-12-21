@@ -65,7 +65,7 @@ const server=createServer(async(req,res)=>{
     const body=Object.fromEntries(new URLSearchParams(raw));
     if(!signed(req,body))return end(403,'Forbidden');
     const zh=body.SpokenLanguage==='zh'&&speech.includes('ElevenLabs');
-    const hello=zh?'你好，我是 SnakeLine 的语音助手。你现在安全吗？有没有人可能被咬，或者呼吸困难？':greeting;
+    const hello=zh?'你好，这里是 SnakeLine。你那边发生什么了？':config.llmProvider==='vertex'?"SnakeLine here. What's happening?":greeting;
     const audio=zh?'language="zh-CN" ttsLanguage="multi" transcriptionProvider="Deepgram" speechModel="nova-2"':'language="en-AU" transcriptionProvider="Deepgram" speechModel="nova-3"';
     const param=/^[0-9]{6}$/.test(body.DeskCode||'')?'<Parameter name="desk" value="'+body.DeskCode+'"/>':'';
     return end(200,'<Response><Connect><ConversationRelay applicationReconnect="true" partialPrompts="true" hints="Carlton, Preston, Wattlebird Lane, snake, bitten, breathing" url="wss://'+host+'/ws" dtmfDetection="true" welcomeGreetingInterruptible="speech" reportInputDuringAgentSpeech="any" interruptible="speech" interruptSensitivity="high" preemptible="true" speechTimeout="650" '+audio+' '+speech+' welcomeGreeting="'+hello+'">'+(zh?'<Parameter name="lang" value="zh"/>':'')+param+'</ConversationRelay></Connect></Response>','text/xml');

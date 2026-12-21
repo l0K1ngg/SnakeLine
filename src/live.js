@@ -37,10 +37,38 @@ export class LiveCall extends Call{
   if(this.zh&&r.stage==='confirm')r.text=this.needsRecheck?'暂时连不上智能助手。若要继续，请说确认请求。':'匹配到'+r.catcher+'，预计'+r.eta+'分钟。请确认地址是'+r.place+'的 Wattlebird Lane 十二号，对吗？'
   if(r.stage==='done'&&r.receipt){
    if(this.zh)r.text=auto?'预计时间更新为'+r.eta+'分钟。':'你的查询编号是'+r.receipt.slice(9).split('').join(' ')+'。这是登记记录，尚未实际派人。'
-   else r.text=r.text.replace('No responder has been sent.','This is a reference only, not a live booking.')
+   else r.text=r.text.replace('No responder has been sent. Say repeat to hear the number again.','That’s your record, not a confirmed visit.')
   }
-  if(!auto&&!this.direct&&p.ack&&safeLine(p.ack)&&r.stage==='confirm'&&!this.needsRecheck)r.text=p.ack+' '+r.text
+  const aside=p.next==='aside'&&p.reply&&safeLine(p.reply)&&!/[0-9]|booking confirmed|sent someone|coming over|已安排|出发/i.test(p.reply)
+  if(!auto&&!this.direct&&!r.revoked&&r.source!=='blocked'&&!this.needsRecheck){
+   if(r.stage==='confirm'&&r.catcher){
+    const follow=r.prior==='confirm'&&/yes or no/i.test(r.text)
+    const q=p.english||this.words
+    if(r.prior==='confirm'&&/how long|how soon|how far away|what time/i.test(q))r.text=pick("About "+r.eta+" minutes for the match I found. Nothing's booked yet.","匹配到的人预计需要"+r.eta+"分钟，还没确认预约。")
+    else if(r.prior==='confirm'&&/who is|their name|his name|her name/i.test(q))r.text=pick("The name I've got is "+r.catcher+".","匹配到的是"+r.catcher+"。")
+    else if(follow&&aside)r.text=p.reply
+    else if(follow)r.text=pick("Just checking, is that the right address?","我刚才说的地址对吗？")
+    else if(!this.zh)r.text=(r.prior==='confirm'?"I've updated that. ":"")+r.catcher+" covers "+r.place+". The estimate is "+r.eta+" minutes. Is it twelve Wattlebird Lane, "+r.place+"?"
+   }
+   if(r.stage==='done'&&r.prior==='done'&&r.receipt){
+    const query=p.english||this.words
+    if(/repeat|again|number|reference|code|slowly|read back|spell/i.test(query))r.text=pick("Sure. ","好的，")+r.receipt.split('/').pop().replace('-','').split('').join(', ')+'.'
+    else if(/arriv|coming|how long|eta\b|on (the|their|his|her) way|sent|status/i.test(query))r.text=pick("There's no confirmed visit. The time I gave you was an estimate for the match.","目前还没有确认上门，刚才说的是匹配时的预计时间。")
+    else if(aside)r.text=p.reply
+    else if(/thank|bye|cheers/i.test(query))r.text=pick("You're welcome. Take care.","不客气，注意安全。")
+    else r.text=pick("I've still got your record here. What do you need?","记录还在，你想问什么？")
+   }
+  }
+  if(r.prior!=='confirm'&&!aside&&!auto&&!this.direct&&p.ack&&safeLine(p.ack)&&r.stage==='confirm'&&!this.needsRecheck)r.text=p.ack+' '+r.text
+  if(!auto&&!this.direct&&!r.revoked&&r.source!=='blocked'&&r.stage===r.prior){
+   const q=(p.english||this.words).trim()
+   if(/^(hello|can you hear me|are you there)[?!. ]*$/i.test(q))r.text=pick("I'm here. I can hear you.","我在，听得见。")
+   else if(/^(please )?(repeat|say (it|that) again|come again|pardon|what was that)[.?! ]*$/i.test(q)&&this.memory.length&&!this.memory.at(-1).agent.includes('[interrupted]')&&r.stage!=='done')r.text=this.memory.at(-1).agent
+   else if(r.stage==='location'&&/could not match|no qualified/i.test(this.question||''))r.text=pick("I couldn't find coverage there. Is there a nearby suburb I can check?","那边暂时没匹配到人，要查一下附近哪个区？")
+  }
   if(this.askedHelp&&r.stage==='emergency')r.decision=this.called?'Ambulance contact reported':'Emergency call advised'
+  this.confirmPending=r.stage==='confirm'&&/Wattlebird Lane|right address|地址对吗/i.test(r.text)
+  this.injuryAsked=r.stage==='screen'&&!this.exposed
   this.memory.push({caller:auto?'[responder update]':this.words,agent:r.text})
   this.memory=this.memory.slice(-7)
   this.out(r)
@@ -63,8 +91,8 @@ export class LiveCall extends Call{
   if(breathingNo||/not breathing|stopped breathing|no longer breathing|没有呼吸|呼吸停止/i.test(t))line=pick("If they're unresponsive and not breathing normally, start CPR now and follow the operator.","如果没有反应而且呼吸不正常，立即开始心肺复苏，听从接线员指导。")
   else if(/can't call|no phone|无法拨|打不了/i.test(t))line=pick("Can you call out to a neighbour or use your phone's emergency SOS without moving? I can't place that call.","我无法代拨。可以不走动，喊附近的人帮忙或用手机紧急呼救吗？")
   else if(first)line=pick("Keep still. Is the person awake and breathing normally?","先别动。伤者现在清醒、呼吸正常吗？")
-  else if(this.bandageAsked&&/^(no|nope|没有)/i.test(t)||/no bandage|don't have|nothing here|没有绷带|没有材料/i.test(t))line=pick("Don't walk to get supplies. Keep the bitten area still. Is there someone beside you who can help?","别走动去找材料。让伤处保持不动。旁边有人能帮忙吗？")
-  else if(this.bite&&this.limb&&!this.bandaged){
+  else if(this.bite&&((this.bandageAsked&&!this.noSupplies&&/^(no|nope|没有)/i.test(t))||/no bandage|don't have a bandage|nothing here|没有绷带|没有材料/i.test(t))){this.noSupplies=true;this.bandageAsked=false;line=pick("Don't walk to get supplies. Keep the bitten area still. Is there someone beside you who can help?","别走动去找材料。让伤处保持不动。旁边有人能帮忙吗？")}
+  else if(this.bite&&this.limb&&!this.bandaged&&(!this.noSupplies||/have a bandage|found a bandage|有绷带/i.test(t))&&(!this.bandageAsked||/^(yes|yeah|yep|有|可以)|have a bandage/i.test(t))){
    if((this.bandageAsked&&/^(yes|yep|yeah|有|可以)/i.test(t))||/have a bandage/i.test(t)){
     line=pick("Use a broad pressure bandage over the bite and along the limb, firm but not cutting off circulation. Never use a tourniquet. Can someone help keep the limb still?","用宽绷带加压包扎伤处和整条受伤肢体，别阻断血液循环。不要用止血带。有人能帮忙固定吗？")
     this.bandaged=true
@@ -77,7 +105,11 @@ export class LiveCall extends Call{
  }
  support=0
  async receive(m){
-  if(m.type==='interrupt'){this.pending?.abort();this.stop();this.round++;return}
+  if(m.type==='interrupt'){
+   const last=this.memory.at(-1)
+   if(this.stage==='confirm')this.confirmPending=false
+   if(last&&typeof m.utteranceUntilInterrupt==='string')last.agent=m.utteranceUntilInterrupt.slice(0,400)+' [interrupted]'
+   this.pending?.abort();this.pending=null;this.stop();this.round++;return}
   if(m.type!=='prompt')return
   const t=String(m.voicePrompt||'').trim().slice(0,900)
   if(!t)return
@@ -89,7 +121,7 @@ export class LiveCall extends Call{
    if(this.stage!=='emergency'&&urgent(t)){this.partialAlarm=true;this.medical(t)}
    return
   }
-  if(this.partialAlarm){this.partialAlarm=false;if(/leg|ankle|arm|foot|hand|finger|toe|wrist|腿|手|脚/i.test(t))this.limb=true;return}
+  if(this.partialAlarm){this.partialAlarm=false;if(help.test(t))this.called=true;if(/bitten|bite|bit me|咬/i.test(t))this.bite=true;if(/leg|ankle|arm|foot|hand|finger|toe|wrist|腿|手|脚/i.test(t))this.limb=true;return}
   if(this.stage==='emergency'&&!this.checkBreathing&&!/not breathing|stopped breathing|unresponsive|没有呼吸|呼吸停止/i.test(t)){
    const c=this.pending=new AbortController()
    try{this.plan=await this.model({language:this.zh?'Mandarin Chinese':'Australian English',stage:'emergency',history:this.memory,caller:t},AbortSignal.any([c.signal,AbortSignal.timeout(1900)]))}catch{}
@@ -97,10 +129,10 @@ export class LiveCall extends Call{
    this.pending=null
    return this.medical(this.zh?this.plan?.english||t:t)
   }
-  if(this.stage==='emergency'||urgent(t)||!this.exposed&&this.stage==='screen'&&/^(yes|maybe|possibly|有可能)\b/i.test(t))return this.medical(t)
+  if(this.stage==='emergency'||urgent(t)||this.injuryAsked&&!this.exposed&&this.stage==='screen'&&/^(yes|maybe|possibly|有可能)[.!。 ]*$/i.test(t))return this.medical(t)
   const near=close.test(t),blocked=exit.test(t)
   let p={}
-  if(!near&&!blocked&&!unsafeRequest.test(t)){
+  if((this.exposed||(!near&&!blocked))&&!unsafeRequest.test(t)){
    const controller=this.pending=new AbortController()
    try{p=await this.model({language:this.zh?'Mandarin Chinese':'Australian English',stage:this.stage,history:this.memory,known:this.features,suburb:this.remembered,caller:t},AbortSignal.any([controller.signal,AbortSignal.timeout(3000)]))}
    catch{}
@@ -109,6 +141,7 @@ export class LiveCall extends Call{
   }
   this.plan=p
   let en=this.zh?p.english||t:t
+  if((!this.injuryAsked||p.unhurt===true||this.exposed)&&this.stage==='screen'&&/^(yes|yeah|maybe|possibly)\b/i.test(en)&&!urgent(en))en=en.replace(/^(yes|yeah|maybe|possibly)[,. ]*/i,'I see a snake. ')
   if(p.medical===true||urgent(en))return this.medical(en)
   const separated=/safely outside|safely away|well away|behind a closed door|door is shut|隔开了|已经安全/.test(en.toLowerCase())&&!/not |cannot|can't|没/.test(en)
   if(separated)p.clear=true
@@ -116,6 +149,7 @@ export class LiveCall extends Call{
   if(near||blocked||(!p.clear&&riskEvidence&&(p.close===true||p.blocked===true))){
    if(p.unhurt||/no injuries|no bites|nobody hurt/i.test(en))this.unhurtBeforeExposure=true
    if(this.exposed&&this.askedRoute){
+    if(p.reply&&safeLine(p.reply)&&['hold','distance'].includes(p.next))return this.say(this.stage,p.reply,'Checking escape route')
     return this.say(this.stage,this.tr("Don't try to squeeze past it. Let it move away on its own. What's between you and the snake right now?","不要从旁边挤过去，等它自己离开。你和蛇之间有什么能挡住它吗？"),'Checking escape route')
    }
    this.askedRoute=true
@@ -138,6 +172,7 @@ export class LiveCall extends Call{
     return this.say('screen',this.tr("Good, stay there. Was anyone bitten or having trouble breathing?","好，先留在那里。有人被咬或呼吸困难吗？"),'Check for injury')
    }
   }
+  if(this.stage==='screen'&&p.clear===true)this.alreadyClear=true
   if(this.stage==='distance'&&p.clear===true&&this.features.colour)this.setting=true
   if(p.suburb&&typeof p.suburb==='string'&&/^[a-z ]{3,24}$/i.test(p.suburb)&&!en.toLowerCase().includes(p.suburb.toLowerCase())&&['location','observe','screen','distance'].includes(this.stage))en+=' in '+p.suburb
   if(p.unhurt===true&&p.clear===true&&this.stage==='screen')this.alreadyClear=true
@@ -145,6 +180,10 @@ export class LiveCall extends Call{
   if(p.unhurt===true&&this.stage==='screen'&&!/^no\b/i.test(en))en='No, we are fine. '+en.replace(/^yes[,. ]*/i,'')
   if(p.clear===true&&this.stage==='distance'&&!/^(yes|no)\b/i.test(en))en='Yes, we are outside. '+en
   if(p.unknown===true&&this.stage==='observe')en='I do not know. '+en
+  if(this.stage==='confirm'&&!this.confirmPending&&/^(yes|yeah|yep|yes please|correct|confirmed|confirm)[.! ]*$/i.test(en)){
+   this.plan={...p,ack:null,next:null}
+   en='what address'
+  }
   if(this.zh&&/^确认请求/.test(t))en='confirm request'
   this.classify=async()=>{if(!p.english)throw Error('unavailable');return {...p,emergency:false}}
   return super.receive({...m,voicePrompt:en})
