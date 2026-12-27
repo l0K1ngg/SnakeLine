@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>SnakeLine — Talk through a snake sighting</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f2e4">
+<link rel="icon" href="/studio/mark.svg">
+<link rel="stylesheet" href="/studio/site.css">
+<script src="/studio/common.js" defer></script>
+<meta name="description" content="Try a voice conversation about a fictional snake sighting in Australia. Listen to sample calls and see how matching and referrals work.">
+<script>
+if(/^#(live|local)-[a-f0-9-]{36}$/.test(location.hash)) location.replace('/desk'+location.hash)
+</script>
+<script type="module" src="/studio/home.js"></script>
+</head>
+<body class="home">
+<a class="skip" href="#content">Skip to content</a>
+<header class="mast wrap">
+<a href="/" class="brand" aria-label="SnakeLine home"><img alt="" src="/studio/mark.svg" width="44" height="44">SnakeLine</a>
+<nav aria-label="Main"><a href="/#examples">Listen to a call</a><a href="/#receipt" data-find>Find a receipt</a><a class="desklink" href="/desk">Dispatch desk <span aria-hidden="true">↗</span></a></nav>
+<button class="navtoggle" aria-label="Menu" aria-expanded="false"><span></span><span></span></button>
+</header>
+<div class="urgent wrap"><i data-icon="cross"></i><strong>Suspected snakebite?</strong><span>In Australia, call <a href="tel:000">000</a> now for an ambulance.</span></div>
+<main id="content">
+<section class="intro wrap">
+<div class="pitch">
+<div class="kicker"><span class="bars" aria-hidden="true"></span> Voice assistant <span class="sep">/</span> Australia</div>
+<h1>Seen a<br><em>snake?</em></h1>
+<p>Tell SnakeLine what happened in your own words. Get guidance and check local catcher coverage.</p>
+<div class="actions"><a class="btn" href="/call"><i data-icon="phone"></i>Start a call</a>
+<a href="#examples" id="listen"><i data-icon="play"></i>Hear an example</a></div>
+<div class="disclaimer">Demo only. Use fictional details. No field bookings.</div>
+</div>
+<div class="figure">
+<img class="telephone" fetchpriority="high" src="/studio/phone.webp" width="1600" height="1600" alt="Orange rotary telephone with a waveform on the dial">
+<div class="ringmarks" aria-hidden="true"><b></b><b></b><b></b></div>
+</div>
+</section>
+
+<section id="examples" class="examples" aria-labelledby="examplesTitle">
+<div class="wrap">
+<div class="eyeline"><div class="kicker"><span class="bars"></span> Recorded examples</div><span>Simulated callers · No microphone needed</span></div>
+<h2 id="examplesTitle">Hear how it <em>works.</em></h2>
+<div class="studio">
+<div class="stories" aria-label="Select a conversation">
+<button aria-pressed="true"><small>01</small><span>A kitchen sighting</span><time>0:50</time></button>
+<button aria-pressed="false"><small>02</small><span>A blocked exit</span><time>0:13</time></button>
+<button aria-pressed="false"><small>03</small><span>A dog gets close</span><time>0:11</time></button>
+<button aria-pressed="false"><small>04</small><span>A reported bite</span><time>0:19</time></button>
+</div>
+<div class="player">
+<div class="scene">
+<div class="sceneInfo"><i class="lineIcon" data-icon="phone"></i><span class="cueLabel">Answering the call</span></div>
+<div id="statusFacts"><span>Location</span><b id="suburb">Not reported</b><span>Referral</span><b id="referral">Not started</b></div>
+</div>
+<div class="sound"><audio preload="none"></audio>
+<div class="speaker">SnakeLine</div><div class="line">SnakeLine here.</div>
+<div class="transport">
+<button class="circle play" aria-label="Play example"><i data-icon="play"></i></button>
+<div class="track"><canvas width="1024" height="96" aria-hidden="true"></canvas><input type="range" min="0" max="49.81" step=".01" value="0" aria-label="Playback position"></div>
+<time id="elapsed">0:00</time>
+<button class="speed" aria-label="Playback speed">1×</button>
+</div><div id="audioError" role="status"></div>
+</div>
+</div>
+</div>
+<div class="exampleLinks"><a id="watchDesk" href="/desk#example-1">Follow this call on the dispatch desk →</a></div>
+<details id="transcript"><summary>Read the transcript</summary><ol></ol></details>
+</div>
+</section>
+<section class="info wrap" id="receipt">
+<div><div class="kicker">After the call</div><h2>Keep your<br><em>reference.</em></h2>
+<p>Open the receipt from your call screen, or enter your code here to check the latest status. A reference doesn’t confirm a visit.</p></div>
+<form class="lookup"><label for="codeLookup">Reference number</label><div><input placeholder="SNK-______" id="codeLookup" maxlength="14" autocomplete="off" required spellcheck="false"><button class="btn">Find receipt <span>→</span></button></div><output role="status"></output></form>
+</section>
+</main>
+<footer class="foot wrap"><a class="brand" href="/"><img alt="" src="/studio/mark.svg" width="34" height="34">SnakeLine</a><span>Australian voice assistant · Demonstration only</span><a href="/desk">Dispatch desk ↗</a></footer>
+</body></html>

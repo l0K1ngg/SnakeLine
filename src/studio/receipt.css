@@ -1,0 +1,28 @@
+.receiptPage{max-width:650px;margin-block:clamp(30px,5vw,84px)}
+.ticket{padding:clamp(22px,4vw,52px);border-radius:28px;background:#fffdf6;box-shadow:0 22px 60px #12362811;overflow:hidden}
+.ticketHeader,.serial,.sync,.ticketActions,.ticket h2{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ticketHeader>span:last-child{background:#e3efcd;padding:4px 11px;border-radius:16px;font-size:14px;font-weight:bold}
+.serial{margin-top:18px}
+.serial h1{font:700 clamp(30px,7.4vw,65px)/1.24 var(--mono);letter-spacing:-.045em}
+.serial button:hover{background:#eef0de}
+#copyStatus{font-size:14px}
+.tear{margin:32px 0;border-top:2px dashed #c3ceb9;position:relative}
+.tear:before,.tear:after{content:"";position:absolute;width:18px;height:38px;top:-20px;background:var(--paper)}
+.tear:before{left:calc(-1 * clamp(22px,4vw,52px));border-radius:0 19px 19px 0}
+.tear:after{right:calc(-1 * clamp(22px,4vw,52px));border-radius:19px 0 0 19px}
+.ticket h2{justify-content:start;font-size:clamp(24px,4vw,33px);letter-spacing:-.05em;line-height:1.2}
+.lamp{width:13px;height:13px;border-radius:50%;background:#e58833;flex-shrink:0}
+[data-state=accepted] .lamp{background:#168755}
+[data-state=cancelled] .lamp{background:#c33b17}
+[data-state=cancelled] h2{color:#a13514}
+.ticket p{font-size:17px;color:var(--muted);margin:16px 0 24px}
+.ticket dl{margin:22px 0}.ticket dl>div{display:flex;gap:16px;align-items:baseline;justify-content:space-between;border-top:1px solid var(--rule);padding:12px 0}
+.ticket dd{margin:0;font-size:19px;text-align:right;font-weight:bold}
+.notice{padding:14px 16px;border-radius:12px;background:#efefde;font-size:15px}
+.sync{margin-top:22px;font-size:14px;color:var(--muted)}
+.sync button,.ticketActions a,.ticketActions button,.unknown>a{text-decoration:underline;text-underline-offset:4px;font-weight:bold}
+.ticketActions{padding:24px 10px;flex-wrap:wrap;font-size:15px}
+.unknown h1{font-size:clamp(38px,6vw,58px);margin:16px 0;letter-spacing:-.055em;line-height:1.08}
+.unknown .lookup{margin-bottom:20px;padding:18px}
+@media(max-width:520px){.ticket dl>div{font-size:14px}.ticket dd{font-size:16px}.ticketActions{font-size:14px;gap:6px}.sync{flex-wrap:wrap}.ticket p{font-size:16px}}
+@media print{.mast,.foot,.sync,.ticketActions,#copy,#copyStatus{display:none}.ticket{box-shadow:none}.receiptPage{margin:0}}

@@ -1,53 +1,116 @@
-<!doctype html><html lang="en"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SnakeLine · Dispatch desk</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f5f3ea;color:#143f36;font:16px/1.45 "Segoe UI",Arial,sans-serif}main,header,footer{max-width:1220px;margin:auto;padding:0 4%}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header{height:86px}strong{font-size:27px;letter-spacing:-1.4px}small,label,.tag,li{font:600 12px/1.5 Consolas,monospace;letter-spacing:1px;text-transform:uppercase}.tag{background:#e5e6d8;border-radius:20px;padding:7px 14px}main{display:grid;grid-template-columns:2fr 3fr;gap:24px}section,aside{border:1px solid #ccd1c5;border-radius:23px;overflow:hidden;background:#fffef9}section{padding:clamp(20px,2.4vw,36px)}aside{background:#103c34;color:#eff5df;border:0;display:flex;flex-direction:column;--lime:#cff584}h1{font:normal clamp(36px,4vw,54px)/1.02 Georgia;letter-spacing:-1.8px;margin:20px 0 16px}p{margin:12px 0 20px}button,input,a{font:inherit;color:inherit}button,input,.cta{border:1px solid #cad3c9;border-radius:11px;padding:12px 14px;background:transparent;min-width:0}button,.cta{cursor:pointer;font-weight:600}button:hover,.cta:hover{box-shadow:inset 0 0 0 2px #78aa73}button:disabled{opacity:.6;cursor:default}.primary,.cta{display:block;width:100%;background:#174c40;color:white;border:none;text-align:center;text-decoration:none;margin:12px 0}.cta{background:#cff584;color:#143f36}input{width:100%}hr{border:0;border-top:1px solid #dedfd3;margin:24px 0}.muted,footer{color:#536c61;font-size:14px}footer{padding-top:20px;padding-bottom:24px}#pin{font:32px monospace;letter-spacing:4px}#heading{padding:24px 26px 14px}#heading small,aside label{color:#a6cebb}#stage{font:32px Georgia;margin-top:5px}svg{width:100%;display:block}#map{position:relative;background:#17493f;border-block:1px solid #407062}#map text{fill:#b8d4c6;font:bold 13px Arial;letter-spacing:1px;paint-order:stroke;stroke:#17493f;stroke-width:5}#route{stroke:var(--lime);stroke-width:4;fill:none;stroke-dasharray:8 6;animation:flow 2s linear infinite}@keyframes flow{to{stroke-dashoffset:-56}}@media(prefers-reduced-motion:reduce){#route{animation:none}}#ticket{padding:18px 26px;display:grid;grid-template-columns:1fr 1.4fr;gap:14px}b{display:block;font-size:19px}#history{margin:auto 26px 20px;padding:0;list-style:none}li{padding:9px 0;border-top:1px solid #38675b;letter-spacing:0;display:flex;justify-content:space-between;gap:8px}li:first-child{color:var(--lime)}#alarm{background:#ffe5d7;color:#802615;padding:18px}#answer{font:22px/1.32 Georgia;min-height:110px;margin:12px 0 20px}#caller{background:#eff1e7;border-radius:12px;padding:12px}#danger{color:#952c16;border-color:#e2b1a1;width:100%;margin-top:12px}.alarm{background:#61291e;--lime:#ffd6b0}.alarm #map{display:none}.alarm #history{margin-top:16px}.alarm #heading small,.alarm label{color:#f2c9bd}#proof{padding:12px 26px;background:var(--lime);color:#123f34;font-weight:bold}#proof a{display:block}#zone{text-transform:capitalize;color:var(--lime)}[hidden]{display:none!important} @media(max-width:780px){main{grid-template-columns:1fr;gap:12px}header{height:70px}footer{display:block}#heading{padding:18px}#ticket{padding:16px}#stage{font-size:26px}strong{font-size:23px}.tag{font-size:10px}#answer{min-height:0}h1{font-size:36px}}
-</style>
-<header><div class="row"><svg style="width:43px" viewBox="0 0 48 48"><rect width="48" height="48" rx="15" fill="#123e35"/><path d="M11 34H28Q38 34 35 27Q34 24 28 24H19Q10 24 13 17Q14 14 20 14H34" fill="none" stroke="#cff584" stroke-width="5" stroke-linecap="round"/><circle cx="33" cy="14" r="4.5" fill="#cff584"/><circle cx="34" cy="13" r="1" fill="#123e35"/></svg><strong>SnakeLine</strong></div><span class="tag">AUSTRALIA</span></header>
-<main id="desk"><section>
-<div id="start"><small>Snake response</small><h1>Seen a snake?</h1><p>Tell us what’s happening. We’ll help you work out what to do next.</p>
-<hr><div id="phone"><a class="cta" href="/call" target="_blank" rel="noopener">Talk to SnakeLine ↗</a><label>By phone · US number</label><div class="muted" role="status" id="ready">Checking the dispatch server…</div><a class="cta" href="tel:+12395108530">+1 239 510 8530</a><div class="muted">For live updates, get a code before calling. Phone charges may apply.</div><button id="pair" style="margin-top:12px">Get pairing code</button><div id="pin"></div><div id="note" role="status"></div><div id="summary" hidden><hr><label>Phone session · Relay events</label><p id="stats"></p><button id="save">Save session report ↓</button><p class="muted">Decision time excludes speech recognition and playback. No audio or transcript is saved.</p></div></div>
-<div id="offline" hidden><a href="https://snakeline.onrender.com/">Open the live desk ↗</a></div>
-<form id="lookup"><hr><label for="ref">Find a receipt</label><div class="row"><input id="ref" placeholder="SNK-______" maxlength="14" required><button>Find</button></div><div id="help" role="status"></div></form></div>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>SnakeLine — Dispatch desk</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f2e4">
+<link rel="icon" href="/studio/mark.svg">
+<link rel="stylesheet" href="/studio/site.css">
+<script src="/studio/common.js" defer></script>
+<link rel="stylesheet" href="/studio/desk.css"></head>
+<body class="dispatch">
+<header class="mast wrap">
+<a href="/" class="brand" aria-label="SnakeLine home"><img alt="" src="/studio/mark.svg" width="44" height="44">SnakeLine</a>
+<nav aria-label="Main"><a href="/#examples">Listen to a call</a><a href="/#receipt" data-find>Find a receipt</a><a class="desklink" href="/call" target="_blank" rel="noopener">Browser call <span aria-hidden="true">↗</span></a></nav>
+<button class="navtoggle" aria-label="Menu" aria-expanded="false"><span></span><span></span></button>
+</header>
+<main class="wrap" id="desk">
+<div class="workspace">
+<div><div class="kicker"><span class="bars"></span>Australia / Demo</div><h1>Dispatch <em>desk.</em></h1></div>
+<div class="deskTools"><div id="ready" role="status">Checking connection…</div><a href="/desk#example-1" id="tryReplay"><i data-icon="play"></i>Play an example</a></div>
+</div>
+<div class="workspaceGrid">
+<section id="practicePlayer" hidden>
+ <div class="row"><div class="overline">Recorded example</div><a href="/desk" id="exitDemo">Exit ×</a></div>
+ <label for="exampleList">Choose a scenario</label>
+ <select id="exampleList"><option>A kitchen sighting</option><option>A blocked exit</option><option>A dog gets close</option><option>A reported bite</option></select>
+ <div id="quoted"><span class="overline" id="exampleRole">SnakeLine</span><blockquote id="exampleLine"></blockquote></div>
+ <audio preload="none" id="sampleAudio"></audio>
+ <div class="row"><button id="samplePlay" class="circle" aria-label="Play example"><i data-icon="play"></i></button><input type="range" id="sampleSeek" aria-label="Seek recorded example" value="0" min="0" max="50" step=".01"><time id="sampleTime">0:00</time></div>
+ <div id="sampleError" role="status"></div>
+ <div id="chapters"></div><p class="muted">Simulated call. Events are illustrated from the recording. No microphone or live pairing.</p>
 </section>
-<aside id="panel"><div id="heading"><div class="row"><small id="mode">Dispatch desk</small><small id="zone">Awaiting call</small></div><div id="stage" aria-live="polite">Ready for intake</div></div>
-<div id="map"><svg viewBox="0 0 600 282" role="img" aria-label="Illustrative service area, not GPS tracking">
-<defs><pattern id="tile" width="84" height="58" patternUnits="userSpaceOnUse" patternTransform="rotate(-12)"><path d="M0 58V0H84M42 0V58M0 29H84" fill="none" stroke="#477669" stroke-width="1.6"/><path d="M21 0V58M63 0V58M0 15H84M0 44H84" stroke="#386657" fill="none"/></pattern></defs>
-<rect width="600" height="282" fill="url(#tile)"/><path fill="#27614b" d="M0 0H105L81 66L0 91ZM127 135l68-14 11 53-67 14ZM455 224l71-67 74 8v117H466Z"/>
-<path d="M-4 197L220 150 536 -4M44 283L237 143 452 97 603 141M125 -5L164 89 285 285M377 -4L315 164 340 285M-5 92L610 215" fill="none" stroke="#608875" stroke-width="3"/>
-<path d="M393 -5Q353 38 400 54T398 105T430 153T408 211M-5 254C116 182 153 305 246 249S358 267 408 211 541 284 609 196" stroke="#103c34" stroke-width="15" fill="none"/><path d="M393 -5Q353 38 400 54T398 105T430 153T408 211M-5 254C116 182 153 305 246 249S358 267 408 211 541 284 609 196" stroke="#71a8a0" stroke-width="5" fill="none"/>
-<g id="labels"><text x="170" y="50">COBURG</text><text x="428" y="51">PRESTON</text><text x="119" y="111">BRUNSWICK</text><text x="276" y="197">CARLTON</text><text x="427" y="154">NORTHCOTE</text><text x="184" y="234">CBD</text></g>
-<path id="route"/><g id="marker" style="display:none" transform="translate(251 185)"><circle r="27" fill="#d2ff83" opacity=".16"/><circle r="14" fill="#d2ff83" opacity=".4"/><circle r="7" fill="#d2ff83" stroke="#113a30" stroke-width="3"/></g><text x="15" y="270" style="font:11px monospace">SCHEMATIC / NO GPS</text><path d="M559 44l9-24 9 24-9-6Z" fill="#f6f5de"/></svg></div>
-<div id="alarm" hidden>Medical priority · Wildlife request paused</div>
+<section id="start">
+<div id="phone">
+<div class="linkup">
+<div class="overline">01 / Connect</div>
+<h2 id="pairTitle">Pair a call</h2>
+<p id="pairHint">Follow the decisions as they happen. Keep this tab open during the call.</p>
+<div id="pinBox" hidden>
+<div class="row"><output id="pin"></output><button id="copyPin" aria-label="Copy pairing code"><i data-icon="copy"></i></button></div>
+<div id="countdown"></div>
+</div>
+<div id="note" role="status"></div>
+<button id="pair" class="btn">Get pairing code</button>
+</div>
+<div class="dialout">
+<div class="overline">02 / Call</div>
+<a class="btn" id="dialNow" href="/call" target="_blank" rel="noopener"><i data-icon="phone"></i>Open browser call ↗</a>
+<details id="byPhone"><summary>Call by phone instead</summary>
+<p>US number · Charges may apply. Enter the pairing code during the greeting.</p><a href="tel:+12395108530">+1 239 510 8530</a></details>
+</div>
+<div id="summary" hidden><div class="overline">Session report</div><p id="stats"></p><button class="btn" id="save">Save report ↓</button><p class="muted">Decision times exclude speech recognition and playback. No audio or transcript is included.</p></div>
+</div>
+<div id="offline" hidden><h2>Local preview</h2><p>Live pairing requires the secure site. Explore a recorded call or try a local conversation.</p><a class="btn" href="/rehearsal">Text rehearsal →</a><a class="btn" href="https://snakeline.onrender.com/desk">Open live desk ↗</a></div>
+</section>
+<section id="panel" aria-label="Current call">
+<div id="heading"><div class="row"><small id="mode">Incident overview</small><small id="zone">Awaiting call</small></div>
+<h2 id="stage" aria-live="polite">Ready for intake</h2></div>
+<div id="alarm" hidden>Medical priority</div>
+<div id="map">
+<svg viewBox="0 0 600 268" role="img" aria-label="Illustrative coverage map. No GPS tracking.">
+<defs>
+<pattern id="tile" width="73" height="52" patternUnits="userSpaceOnUse" patternTransform="rotate(-12)"><path d="M0 52V0H73M37 0V52M0 26H73" stroke="#437061" fill="none" stroke-width="1.4"/><path d="M18 0V52M55 0V52M0 13H73M0 39H73" stroke="#305b50" stroke-width="1" fill="none"/></pattern>
+<linearGradient id="water"><stop stop-color="#43857b"/><stop offset="1" stop-color="#95bfaf"/></linearGradient>
+<pattern id="parks" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(27)"><rect width="9" height="9" fill="#376846"/><path d="M0 0V9" stroke="#4d7858" stroke-width="3"/></pattern>
+</defs>
+<rect width="600" height="268" fill="url(#tile)"/>
+<path fill="url(#parks)" d="M0 0H105L81 66L0 91ZM127 135l68-14 11 53-67 14ZM455 224l71-67 74 8v117H466ZM317 24l25-5 26 65-34 11ZM34 189l29 3-6 45-37-7Z"/>
+<g fill="none" stroke-linejoin="round">
+<path d="M-4 197L220 150 536 -4M44 283L237 143 452 97 603 141M125 -5L164 89 285 285M377 -4L315 164 340 285M-5 92L610 215M64 0L114 114 80 180 132 271M217 0L225 80 258 145 228 231M503 0L542 98 484 154 450 207M104 86L401 19M188 249L585 162" stroke="#557669" stroke-width="2.5"/>
+<path d="M393 -5Q353 38 400 54T398 105T430 153T408 211M-5 254C116 182 153 305 246 249S358 267 408 211 541 284 609 196" stroke="#103c34" stroke-width="14"/>
+<path d="M393 -5Q353 38 400 54T398 105T430 153T408 211M-5 254C116 182 153 305 246 249S358 267 408 211 541 284 609 196" stroke="url(#water)" stroke-width="6"/>
+</g>
+<g id="labels"><text x="170" y="50">COBURG</text><text x="433" y="51">PRESTON</text><text x="118" y="111">BRUNSWICK</text><text x="274" y="197">CARLTON</text><text x="432" y="154">NORTHCOTE</text><text x="184" y="234">CBD</text></g>
+<path id="route" pathLength="1"/><g id="marker" style="display:none"><circle r="26" fill="#d2ff83" opacity=".23"/><circle r="13" fill="#d2ff83" opacity=".51"/><circle r="7" fill="#d2ff83" stroke="#113a30" stroke-width="3"/></g>
+<g id="basePin" transform="translate(80 180)"><circle r="12" fill="#ffb27a"/><path d="M-5 0h10M0-5V5" stroke="#153f36" stroke-width="3"/></g>
+<path d="M559 44l9-24 9 24-9-6Z" fill="#f6f5de"/></svg><div class="legend">Illustration · No GPS</div></div>
 <div id="ticket"><div><label>Priority</label><b id="priority">Unassessed</b></div><div><label>Catcher match</label><b id="match">Pending</b></div><div><label>Reported context</label><div id="context">—</div></div><div><label>Coverage</label><div id="cover">—</div></div></div>
-<a id="crewLink" hidden target="_blank" rel="noopener noreferrer" style="margin:0 26px 16px;color:#cef786;font-weight:600">Open responder desk ↗</a>
-<div id="proof" hidden></div><ul id="history"><li>Standing by <span>00</span></li></ul></aside></main>
-<div style="max-width:1220px;margin:18px auto 0;padding:0 4%">
-<section id="timeline" hidden style="padding:20px 26px">
-<div class="row"><small>Decision replay · <span id="count"></span></small><button id="play">Replay</button></div>
-<input type="range" aria-label="Decision step" id="scrub" min="0" max="0" step="1" value="0" style="accent-color:#174c40;padding:0;margin:16px 0">
-<div class="row" style="flex-wrap:wrap"><b id="moment"></b><small id="reason"></small></div><div id="why"></div><div class="muted" id="facts"></div>
-<div class="muted">Review only · Browser event times · No audio or transcript · Last 100 events</div>
+<div id="proof" hidden></div>
+<a id="crewLink" hidden target="_blank" rel="noopener noreferrer">Open responder desk ↗</a>
 </section>
-<section id="crew" hidden style="max-width:590px;margin:auto"><small>Responder desk</small>
+</div>
+<section id="log"><div class="row"><h2>Call events</h2><small>Latest first</small></div><ul id="history"><li>Events will appear here after pairing.</li></ul></section>
+<section id="timeline" hidden>
+<div class="row"><small>Decision replay · <span id="count"></span></small><button id="play">Replay</button></div>
+<input type="range" aria-label="Review decision" id="scrub" min="0" max="0" step="1" value="0">
+<div class="row"><b id="moment"></b><small id="reason"></small></div><div id="why"></div><div class="muted" id="facts"></div>
+<div class="muted">Review only · Last 100 events · No audio or transcript</div>
+</section>
+<form id="lookup"><label for="ref">Find a receipt</label><div class="row"><input id="ref" placeholder="SNK-______" maxlength="14" required><button class="btn">Find</button></div><div id="help" role="status"></div></form>
+</main>
+<section id="crew" hidden class="wrap">
+<div class="kicker"><span class="bars"></span>Responder desk / Demo</div>
 <h1 id="job">Waiting for caller</h1><b id="unit">No active offer</b><p id="assignment"></p><div id="scene"></div>
-<div id="actions" hidden><button class="primary" id="take">Accept job</button><button id="decline" style="width:100%">Decline and request backup</button>
-<form id="etaForm" hidden><hr><label for="etaValue">Revised estimate · minutes (5–180)</label>
-<div class="row"><input type="number" id="etaValue" required min="5" max="180" step="1"><button>Update ETA</button></div></form></div>
-<p id="message" class="muted">Keep the dispatch desk open for updates.</p></section></div>
+<div id="actions" hidden><button class="btn" id="take">Accept job</button><button class="alternate" id="decline">Decline and request backup</button>
+<form id="etaForm" hidden><label for="etaValue">Revised estimate · minutes (5–180)</label>
+<div class="row"><input type="number" id="etaValue" required min="5" max="180" step="1"><button class="btn">Update ETA</button></div></form></div>
+<p id="message" class="muted">Keep the dispatch desk open for updates.</p></section>
+<footer class="foot wrap"><a class="brand" href="/"><img alt="" src="/studio/mark.svg" width="34" height="34">SnakeLine</a><span>Australian voice assistant · Demonstration only</span><a href="/desk">Dispatch desk ↗</a></footer>
+
 <script>
 
 const el=id=>document.getElementById(id);
 const titles={screen:'Check for injury',distance:'Confirm safe distance',observe:'Recall the sighting',location:'Locate the caller',confirm:'Verify the match',hold:'Dispatch paused',done:'Reference issued',emergency:'Medical support'};
 let active,ws,step,proof,events=0;
 const local=location.protocol!=='https:';
+if(local)el('ready').textContent='Local preview';
 el('offline').hidden=!local;el('phone').hidden=el('lookup').hidden=local;
 async function checkDesk(){
- if(local||document.hidden)return;
+ if(local||document.hidden||location.hash.startsWith('#example-'))return;
  try{
   const res=await fetch('/health',{cache:'no-store',signal:AbortSignal.timeout(6000)});
   if(!res.ok||!(await res.json()).ok)throw Error();
-  el('ready').textContent='Ready for calls';
- }catch{el('ready').textContent='Server warming up or unavailable. Reload before calling.'}
+  el('ready').dataset.online='true';el('ready').textContent='Server connected';
+ }catch{el('ready').dataset.online='false';el('ready').textContent='Server warming up or unavailable. Reload before calling.'}
 }
 if(!local){
  checkDesk();
@@ -58,7 +121,7 @@ if(!local){
 function logEvent(name,detail){
  const li=document.createElement('li'),span=document.createElement('span');
  li.textContent=String(++events).padStart(2,'0')+'  '+name;span.textContent=detail;li.append(span);
- const list=el('history');if(events===1)list.replaceChildren();list.prepend(li);if(list.children.length>3)list.lastChild.remove()
+ const list=el('history');if(events===1)list.replaceChildren();list.prepend(li);if(list.children.length>12)list.lastChild.remove()
 }
 function render(r){
  lastState=r;bridge?.postMessage(r);capture(r);
@@ -69,11 +132,7 @@ function render(r){
  el('priority').textContent=r.priority||'Unassessed';el('context').textContent=r.evidence||'—';
  el('match').textContent=alarm?'Blocked':r.catcher?r.catcher+' · '+r.eta+' min':'Pending';
  el('cover').textContent=r.coverage||'—';
- const points={carlton:[251,185],preston:[411,45],northcote:[411,148],brunswick:[224,107],coburg:[239,45],cbd:[225,230]};
- const point=points[r.place]||[298,138];
- el('labels').style.display=r.place&&!points[r.place]?'none':'';
- el('marker').style.display=r.place&&r.catcher?'':'none';el('marker').setAttribute('transform','translate('+point.join(' ')+')');
- el('route').setAttribute('d',r.catcher?'M80 180L220 150L'+point.join(' '):'');
+ deskView.update(r);
  if(r.receipt){
  proof=r.receipt;const a=document.createElement(active?'span':'a');a.textContent=(active?'Local reference · ':'View receipt ↗  ')+proof.slice(9);if(!active)a.href=proof;el('proof').replaceChildren(a);el('proof').hidden=false;
  }
@@ -82,13 +141,16 @@ function render(r){
  logEvent(r.decision==='Intake'?titles[r.stage]:r.decision,r.source+(active?'':' · '+r.ms+' ms logic'));
 }
 el('pair').onclick=()=>{
- if(ws)return location.reload();
+ if(ws){
+  if(ws.readyState===WebSocket.CLOSED)return location.reload();
+  ws.close();return;
+ }
  el('pair').disabled=true;el('note').textContent='Connecting…';
  ws=new WebSocket('wss://'+location.host+'/pair');
  ws.onmessage=e=>{
  const r=JSON.parse(e.data);
- if(r.type==='pin'){el('pin').textContent=r.pin;el('note').textContent='Valid for 3 minutes. In the browser, enter it before calling. By phone, key it in during the greeting. Press * to clear.';el('pair').disabled=false;el('pair').textContent='Reset'}
- if(r.type==='paired'){if(r.invite)setupTeam('live-'+r.invite);el('mode').textContent='Paired call';el('pin').textContent='Connected';el('note').textContent='Only structured call events are displayed.'}
+ if(r.type==='pin')deskView.issued(r.pin);
+ if(r.type==='paired'){if(r.invite)setupTeam('live-'+r.invite);deskView.connected()}
  if(r.type==='state')render(r);
  if(r.type==='interrupt'){logEvent('Caller interrupted','Twilio');capture({decision:'Caller interrupted',source:'twilio'})}
  if(r.type==='summary'){
@@ -100,9 +162,9 @@ el('pair').onclick=()=>{
      a.download='SnakeLine-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
    };
  }
- if(r.type==='ended')el('mode').textContent='Call ended';
+ if(r.type==='ended'){el('mode').textContent='Call ended';el('stage').textContent='Call ended'}
  };
- ws.onclose=()=>{el('crewLink').hidden=true;el('pin').textContent='';el('note').textContent='Connection closed. Reset to pair again.';el('pair').disabled=false;el('pair').textContent='Reset';el('mode').textContent=el('summary').hidden?'Disconnected':'Call ended'}
+ ws.onclose=()=>deskView.closed();
 };
 el('lookup').onsubmit=e=>{e.preventDefault();const code=el('ref').value.toUpperCase().replace(/[- ]/g,'').replace(/^SNK/,'');if(!/^[A-F0-9]{6}$/.test(code)){el('help').textContent='Enter six digits or letters A–F after SNK.';return}location.href='/receipt/SNK-'+code};
-</script></html>
+</script><script src="/studio/desk.js"></script><script type="module" src="/studio/replay.js"></script></body></html>

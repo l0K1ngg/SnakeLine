@@ -1,14 +1,75 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SnakeLine · Browser call</title>
-<style>
-body{background:#103f36;color:#fffcef;display:grid;place-items:center;min-height:100svh;margin:0;font:17px/1.5 system-ui}main{max-width:430px;padding:28px}small{letter-spacing:2px;color:#cbef86}h1{font-size:52px;margin:18px 0;letter-spacing:-3px}section{background:#fffcef;color:#123c33;padding:22px;border-radius:22px}button,input{font:inherit;border:0;border-radius:12px;padding:12px;box-sizing:border-box}button{font-weight:bold;background:#c3ed80;color:#153e34;cursor:pointer}button:disabled{opacity:.5;cursor:default}#stop{background:#963b24;color:white}input{width:100%;border:1px solid #859e94;margin:8px 0 18px}a{color:#cbef86}output{display:block;font-weight:650;margin-bottom:18px}footer{font-size:14px;margin-top:24px}
-</style><main><small>VOICE / AUSTRALIA</small><h1>SnakeLine</h1>
-<p>Tell us what’s happening in your own words.</p>
-<section><output id="state" role="status">Loading voice…</output>
-<label>Language<select id="lang" style="display:block;font:inherit;color:inherit;background:white;margin:8px 0 18px;width:100%;padding:12px;border-radius:12px"><!--languages--></select></label><label>Dispatch pairing code · optional<input id="code" inputmode="numeric" maxlength="6" placeholder="6 digits from the desk"></label>
-<button id="start" disabled>Call SnakeLine</button> <button id="stop" disabled>Hang up</button><div id="record" hidden style="margin-top:18px;border-top:1px solid #b6c9c0;padding-top:14px"><a id="receipt" style="color:#103f36;font-weight:700" target="_blank" rel="noopener"></a></div></section>
-<p><a href="/" target="_blank" rel="noopener">Open dispatch desk ↗</a></p>
-<footer>Voice assistant · Information and referrals only</footer></main>
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>SnakeLine — Browser call</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f2e4">
+<link rel="icon" href="/studio/mark.svg">
+<link rel="stylesheet" href="/studio/site.css">
+<script src="/studio/common.js" defer></script>
+<link rel="stylesheet" href="/studio/call.css">
+</head>
+<body class="calling">
+<header class="mast wrap">
+<a href="/" class="brand" aria-label="SnakeLine home"><img alt="" src="/studio/mark.svg" width="44" height="44">SnakeLine</a>
+<nav aria-label="Main"><a href="/#examples">Listen to a call</a><a href="/#receipt" data-find>Find a receipt</a><a class="desklink" href="/desk" target="_blank" rel="noopener">Dispatch desk <span aria-hidden="true">↗</span></a></nav>
+<button class="navtoggle" aria-label="Menu" aria-expanded="false"><span></span><span></span></button>
+</header>
+<div class="urgent wrap"><i data-icon="cross"></i><strong>Suspected snakebite?</strong><span>In Australia, call 000 now for an ambulance.</span></div>
+<main class="wrap booth" id="booth">
+<section class="voice" aria-labelledby="boothTitle">
+<div class="voiceTop"><div class="kicker"><span class="bars"></span>SnakeLine <span class="sep">/</span> AU</div><time id="duration" aria-label="Call duration">00:00</time></div>
+<div class="orb" aria-hidden="true">
+<div class="groove"></div>
+<div class="recordFace"><div class="meterBars" id="levels"></div></div>
+</div>
+<h1 id="boothTitle">Start <em>anywhere.</em></h1>
+<p id="tip">Tell us what happened in your own words.</p>
+<div class="captions" hidden id="captions">
+<div class="capHead"><small>Live captions</small><span id="linkState">Connecting…</span></div>
+<div id="words" dir="auto"></div>
+<div class="sr" role="status" id="spoken"></div>
+<button hidden id="follow">Jump to latest ↓</button>
+</div>
+</section>
+<section class="callPanel" aria-labelledby="panelTitle">
+<div class="kicker"><span class="lamp"></span> <output id="state" role="status">Loading voice…</output></div>
+<h2 id="panelTitle">Browser call</h2>
+<details id="callSettings" open><summary>Call settings</summary>
+<div id="choices">
+<label for="lang">Spoken language</label>
+<select id="lang"><!--languages--></select>
+<details id="pairing"><summary>Dispatch pairing code <span>Optional</span></summary>
+<label for="code">Six digits from the <a href="/desk" target="_blank" rel="noopener">dispatch desk ↗</a></label>
+<input type="text" id="code" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="000000">
+</details>
+</div>
+<div class="switchLine" id="captionOption"><label for="cc">Live captions <small>Beta</small></label><input type="checkbox" role="switch" id="cc" aria-describedby="captionInfo"></div>
+<p class="fine" id="captionInfo" hidden>Automatic text may contain mistakes. Only shown in this tab and cleared on hang-up.</p>
+</details>
+<div id="during" hidden>
+<div id="participant"><i data-icon="mic"></i><span id="microphone">Microphone on</span><button type="button" id="mute" aria-pressed="false">Mute</button></div>
+<div id="network" role="status"></div>
+</div>
+<div class="callButtons">
+<button id="start" class="btn" disabled>Call SnakeLine</button>
+<button id="stop" class="btn" disabled>Hang up</button>
+</div>
+<p class="fine" id="privacy">Allow microphone access when prompted. This demo uses Twilio and AI. Use fictional details only.</p>
+<div id="record" hidden role="status"><div class="overline" id="refState">Your reference</div><a id="receipt" target="_blank" rel="noopener"></a><p>A reference does not confirm a visit.</p></div>
+<details id="micCheck" hidden>
+ <summary>Check my microphone</summary>
+ <p class="fine">Speak for five seconds. The level is measured on this device. Nothing is recorded or sent.</p>
+ <div class="checkActions"><button type="button" id="testMic">Test mic</button><meter min="0" max="1" id="micLevel" aria-label="Local microphone level" value="0"></meter></div>
+ <output id="testResult" role="status"></output>
+</details>
+<div id="helpCall" hidden><a href="/#examples">Listen to a recorded example →</a></div>
+</section>
+</main>
+
+<footer class="foot wrap"><a class="brand" href="/"><img alt="" src="/studio/mark.svg" width="34" height="34">SnakeLine</a><span>Australian voice assistant · Demonstration only</span><a href="/desk">Dispatch desk ↗</a></footer>
+<script src="/studio/phone.js"></script>
+<script src="/studio/mic.js"></script>
+
 <script src="/voice-sdk.js"></script><script>
 const language=document.getElementById('lang')
 try{
@@ -16,7 +77,13 @@ try{
  if([...language.options].some(o=>o.value===previous))language.value=previous
  language.onchange=()=>{try{localStorage.setItem('snake.language',language.value)}catch{}}
 }catch{}
-const el=id=>document.getElementById(id),start=el('start'),stop=el('stop'),code=el('code'),say=t=>el('state').textContent=t
+const el=id=>document.getElementById(id),start=el('start'),stop=el('stop'),code=el('code'),say=t=>boothUI.status(t)
+const pairingMatch=/^#pair-(\d{6})$/.exec(location.hash)
+if(pairingMatch){
+ code.value=pairingMatch[1]
+ el('pairing').open=true
+ history.replaceState(null,'',location.pathname)
+}
 let active
 const drill=location.hash==='#audio-test'
 if(drill){
@@ -50,29 +117,45 @@ function monitor(s,call){
   s.sent=true
  }
 }
-if(window.Twilio?.Device?.isSupported&&navigator.mediaDevices){start.disabled=false;say('Ready to call')}else say('Voice unavailable. Try Chrome or Edge over HTTPS.')
+if(document.body.hasAttribute('data-local')){
+ say('Local preview · Voice service offline')
+ const link=document.createElement('a')
+ link.className='btn'
+ link.href='/rehearsal'
+ link.textContent='Try a text rehearsal →'
+ start.hidden=true
+ start.before(link)
+ el('helpCall').hidden=false
+ el('privacy').textContent='Live calls need the connected site. You can practice locally without a microphone.'
+}else if(window.Twilio?.Device?.isSupported&&navigator.mediaDevices){start.disabled=false;say('Ready to call')}else say('Voice unavailable. Try Chrome or Edge over HTTPS.')
 let latest
 async function showReference(s){
- if(!s.key||s.fetching)return
+ if(!s.key||s.fetching||latest!==s)return
  s.fetching=true
  try{
-  const res=await fetch('/call-reference',{headers:{'X-Call-Key':s.key},cache:'no-store'})
-  const {path}=await res.json()
+  const res=await fetch('/call-reference',{headers:{'X-Call-Key':s.key},cache:'no-store',signal:AbortSignal.timeout(4500)})
+  if(!res.ok)return
+  const {path,state}=await res.json()
   if(latest!==s||!/^\/receipt\/SNK-[A-F0-9]{6}$/.test(path))return
+  if(s.path===path&&s.refState===state)return
+  s.refState=state
+  s.path=path
   el('receipt').href=path
   el('receipt').textContent='View receipt · '+path.slice(9)+' ↗'
   el('record').hidden=false
+  boothUI.reference(state)
  }catch{}finally{s.fetching=false}
 }
 function finish(s,msg){
  if(!s||active!==s)return
  active=null
+ boothUI.finish(s)
  clearTimeout(s.timer)
  clearInterval(s.references)
- if(s.key)setTimeout(()=>showReference(s),650)
+ if(s.key&&s.accepted)for(const ms of [650,2400,5200])setTimeout(()=>showReference(s),ms)
  clearInterval(s.monitor)
  if(drill)el('play').disabled=true
- s.device?.destroy()
+ try{s.device?.destroy()}catch{}
  s.ctx?.close()
  language.disabled=start.disabled=code.disabled=false
  stop.disabled=true
@@ -80,22 +163,30 @@ function finish(s,msg){
 }
 stop.onclick=()=>finish(active,'Call ended')
 window.addEventListener('pagehide',stop.onclick)
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&latest?.key&&(latest.accepted||latest.path))showReference(latest)
+})
 start.onclick=async()=>{
  if(active)return
  const digits=code.value.trim()
- if(digits&&!/^\d{6}$/.test(digits))return say('Enter six digits or leave the code blank.')
+ if(digits&&!/^\d{6}$/.test(digits)){el('pairing').open=true;code.focus();return say('Enter six digits or leave the code blank.')}
  const s=latest=active={}
+ el('receipt').removeAttribute('href')
+ el('receipt').textContent=''
+ cancelMicCheck()
+ boothUI.begin(s,drill)
  el('record').hidden=true
  language.disabled=start.disabled=code.disabled=true
  stop.disabled=false
  say('Connecting…')
  s.timer=setTimeout(()=>finish(s,'Connection timed out.'),45000)
- const fail=e=>finish(s,'Connection failed. Check microphone access and network. '+(Number(e?.code)||''))
+ const fail=e=>finish(s,boothUI.failure(e))
  try{
   if(drill){
    s.ctx=new AudioContext()
    s.dest=s.ctx.createMediaStreamDestination()
    await s.ctx.resume()
+   if(active!==s)return
   }
   say('Requesting access…')
   const r=await fetch('/browser-token',{headers:{'X-SnakeLine':'web'},cache:'no-store'})
@@ -107,14 +198,18 @@ start.onclick=async()=>{
   say(drill?'Connecting synthetic input…':'Allow microphone access to connect…')
   const params=digits?{DeskCode:digits}:{}
   if(!drill)params.CallKey=s.key=crypto.randomUUID().replaceAll('-','')
+  if(s.key)boothUI.prepare(s)
   if(language.value!=='en')params.SpokenLanguage=language.value
   const call=Object.keys(params).length?await device.connect({params}):await device.connect()
-  say('Waiting for Twilio…')
   if(active!==s)return call.disconnect()
+  say('Waiting for Twilio…')
   call.on('error',fail)
   for(const event of ['cancel','disconnect','reject'])call.on(event,()=>finish(s,'Call ended'))
   call.on('accept',()=>{
    if(active!==s)return
+   if(s.accepted)return
+   s.accepted=true
+   boothUI.connect(s,call)
    clearTimeout(s.timer)
    say('Connected · speak now')
    if(s.key)s.references=setInterval(()=>showReference(s),3500)
@@ -126,4 +221,4 @@ start.onclick=async()=>{
   })
  }catch(e){fail(e)}
 }
-</script></html>
+</script></body></html>

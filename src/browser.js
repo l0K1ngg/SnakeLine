@@ -32,7 +32,7 @@ export function issue(env,Token=AccessToken){
 export function browser(req,res,end,host){
   res.setHeader('X-Frame-Options','DENY')
   if(req.method!=='GET')return end(405,'')
-  if(req.url==='/call')return end(200,page,'text/html')
+  if(req.url==='/call')return end(200,host?page:page.replace('<body class="calling">','<body class="calling" data-local>'),'text/html')
   if(req.url==='/voice-sdk.js')return sdk?end(200,sdk,'application/javascript'):end(503,'')
   if(!host||req.headers['x-snakeline']!=='web'||(req.headers.origin&&req.headers.origin!=='https://'+host)||!['same-origin',undefined].includes(req.headers['sec-fetch-site']))return end(403,'')
   const forwarded=req.headers['x-forwarded-for']?.split(',').at(-1).trim()

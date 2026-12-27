@@ -1,5 +1,8 @@
+import {receiptPage} from './receipt.js';
 import {languages} from './languages.js'
 import {browser} from './browser.js';
+import {serveMedia} from './web.js';
+import {CaptionChannel} from './captions.js';
 import {createServer} from 'node:http';
 import {createHmac,timingSafeEqual,randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -15,6 +18,7 @@ import {RelaySessions} from './relay.js';
 import {callerXml} from './caller.js';
 const sessions=new RelaySessions();
 const pairing=new PairDesk();
+const captions=new CaptionChannel();
 const host=config.publicHost;
 // Twilio-managed Australian English voices. No external TTS credentials.
 const speech=process.env.SNAKELINE_VOICE==='olivia'
@@ -24,6 +28,7 @@ if(host&&!/^[a-z0-9.-]+$/i.test(host))throw Error('Invalid PUBLIC_HOST');
 const engine=new SnakeEngine(openDb(config.dbPath));
 const page=readFileSync(new URL('./desk.html',import.meta.url));
 const dispatchPage=readFileSync(new URL('./dispatch.html',import.meta.url));
+const homePage=readFileSync(new URL('./home.html',import.meta.url));
 const wss=new WebSocketServer({noServer:true,maxPayload:32768});
 function signed(req,body={}){
   if(!host||!config.twilioAuthToken)return false;
@@ -43,23 +48,24 @@ const server=createServer(async(req,res)=>{
   };
   if(req.url==='/call-reference'){
     const item=browserReceipts.get(req.headers['x-call-key'])
-    return end(200,JSON.stringify({path:item&&item.until>Date.now()?item.path:null}),'application/json')
+    const path=item&&item.until>Date.now()?item.path:null;
+    const ref=path?engine.getReceipt(path.slice(9)):null;
+    return end(200,JSON.stringify(ref?{path,state:ref.state}:{path:null}),'application/json');
   }
   if(['/call','/browser-token','/voice-sdk.js'].includes(req.url))return browser(req,res,end,host);
   if(['/qa.html','/qa0.js','/qa1.js','/qa2.js'].includes(req.url))return end(200,readFileSync(new URL('.'+req.url,import.meta.url)),req.url.endsWith('.js')?'application/javascript':'text/html');
   if(req.url==='/health')return end(200,JSON.stringify({ok:true,release:process.env.RENDER_GIT_COMMIT?.slice(0,8)||'local'}),'application/json');
-  if(req.url==='/')return end(200,host?dispatchPage:page,'text/html');
+  if(req.url.startsWith('/studio/'))return serveMedia(req,res);
+  if(req.url==='/desk')return end(200,dispatchPage,'text/html');
+  if(!host&&req.url==='/rehearsal')return end(200,page,'text/html');
+  if(req.url==='/'||req.url==='/home'||req.url.startsWith('/?'))return end(200,homePage,'text/html');
   if(/^\/receipt\/SNK-[A-Z0-9]{6}$/.test(req.url)){
     const d=engine.getReceipt(req.url.slice(9));
-    if(!d)return end(404,'Reference not found or expired.');
-    if(req.headers?.accept==='application/json')return end(200,JSON.stringify({state:d.state,eta:d.eta_min}),'application/json');
-    const cancelled=d.state==='cancelled';
-    const card=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>SnakeLine · Dispatch receipt</title>
-    <style>body{background:#113e35;color:#153f36;font:17px/1.5 system-ui;margin:7vh auto;padding:18px;max-width:470px}main{background:#fffdf5;border-radius:22px;padding:8%}small{font:bold 13px monospace;letter-spacing:2px}h1{font:clamp(30px,8vw,50px) monospace;margin:24px 0;padding:18px 0;border-block:2px dashed #b7cbbc}b{color:${cancelled?'#982e16':'#154939'}}a{display:block;background:#cff584;padding:12px;text-align:center;text-decoration:none;color:inherit;border-radius:12px}</style>
-    <main><small>SNAKELINE / REFERENCE</small><h1>${d.id}</h1><b>${cancelled?'Cancelled · Situation changed':(d.state==='accepted'?'Accepted · ':'Awaiting responder · ')+d.catcher_name}</b>
-    ${cancelled?'':'<p>Estimated travel time · '+d.eta_min+' minutes</p>'}
-    <p>Reference only · Not a confirmed field booking.</p><a href="/">Return to SnakeLine</a></main>`;
-    return end(200,card+(d.state==='cancelled'?'':'<script>let checks=0;const timer=setInterval(async()=>{if(++checks>100)clearInterval(timer);try{const res=await fetch(location.href,{headers:{Accept:"application/json"}});if(res.ok){const r=await res.json();if(r.state!=="'+d.state+'"||r.eta!=='+d.eta_min+')location.reload()}}catch{}},3000)</script>'),'text/html');
+    if(req.headers?.accept==='application/json'){
+      if(!d)return end(404,'Reference not found or expired.');
+      return end(200,JSON.stringify({state:d.state,eta:d.eta_min}),'application/json');
+    }
+    return end(d?200:404,receiptPage(d),'text/html');
   }
   const drill=req.url.match(/^\/caller\/(\d{1,2})\/(\d{6})$/);
   if(drill&&['GET','POST'].includes(req.method)){
@@ -81,6 +87,9 @@ const server=createServer(async(req,res)=>{
   end(404,'Not found');
 });
 server.on('upgrade',(req,socket,head)=>{
+  if(host&&req.url==='/captions'&&req.headers.origin==='https://'+host){
+    return wss.handleUpgrade(req,socket,head,ws=>captions.listen(ws));
+  }
   if(host&&req.url==='/responder'&&req.headers.origin==='https://'+host){
     return wss.handleUpgrade(req,socket,head,ws=>pairing.join(ws));
   }
@@ -99,6 +108,7 @@ server.on('upgrade',(req,socket,head)=>{
       const session={channel,log,ws,metrics};
       const Handler=local||config.llmProvider!=='vertex'?Call:LiveCall;
       session.call=new Handler(engine,trace,r=>{
+        if(session.ws?.readyState===1)captions.reply(session.call.browserKey,r.text);
         if(session.call.browserKey&&r.receipt)browserReceipts.set(session.call.browserKey,{path:r.receipt,until:Date.now()+1800000})
         metrics.output(r);
         channel.event(r);
@@ -120,6 +130,7 @@ server.on('upgrade',(req,socket,head)=>{
           if(/^[a-f0-9]{32}$/.test(m.customParameters?.key||''))state.call.browserKey=m.customParameters.key
           state.call.locale=languages.get(m.customParameters?.lang)||languages.get('en')
           state.call.zh=state.call.locale.code==='zh'
+          captions.reply(state.call.browserKey,config.llmProvider==='vertex'?state.call.locale.hello:greeting);
         }
         const code=m.customParameters?.desk;
         if(m.connectionType!=='reconnect'&&typeof code==='string'&&/^[0-9]{6}$/.test(code))
@@ -130,6 +141,7 @@ server.on('upgrade',(req,socket,head)=>{
       if(!state||state.ws!==ws||!m)return;
       state.metrics.input(m);
       const {channel,log,call}=state;
+      captions.prompt(call.browserKey,m);
       if(m.type==='dtmf'){channel.digit(m.digit);return}
       if(m.type==='interrupt')channel.interrupt();
       if(m.type==='interrupt'||m.type==='error')log(m.type);
